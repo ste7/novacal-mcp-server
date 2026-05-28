@@ -1,0 +1,65 @@
+# NovaCal MCP Server
+
+Minimal Cloudflare Worker that exposes a NovaCal MCP server over Streamable HTTP with a simple hosted OAuth flow.
+
+Users connect to the MCP server with OAuth, then paste their NovaCal API key once on the Worker-hosted `/authorize` page. The Worker stores that key in D1 and uses it for MCP tool calls.
+
+## MVP tools
+
+- `list_event_types`
+- `get_event_type`
+- `create_event_type`
+- `get_availability`
+- `list_events`
+- `create_event`
+
+## Environment variables
+
+- `NOVACAL_API_BASE_URL` - defaults to `https://api.novacal.io`
+
+## Cloudflare resources
+
+Create these once:
+
+```bash
+npx wrangler kv namespace create OAUTH_KV
+npx wrangler d1 create novacal-mcp-server-db
+```
+
+Then copy the returned IDs into [wrangler.toml](/Users/stefanbabic/Sites/personal/events/mcp-server/wrangler.toml) for:
+
+- `OAUTH_KV`
+- `DB`
+
+Apply the D1 schema:
+
+```bash
+npx wrangler d1 execute novacal-mcp-server-db --remote --file=./migrations/0001_user_credentials.sql
+```
+
+## Local development
+
+```bash
+npm install
+npm run dev
+```
+
+The MCP endpoint is available at `http://127.0.0.1:8787/mcp`.
+
+The OAuth authorize page is at `http://127.0.0.1:8787/authorize`.
+
+## Deploy
+
+```bash
+npm run deploy
+```
+
+## Connection flow
+
+1. Add the remote MCP URL in your client:
+   - local: `http://127.0.0.1:8787/mcp`
+   - deployed: `https://<your-worker-url>/mcp`
+2. Use OAuth / remote auth in the MCP client.
+3. On first connect, the Worker sends you to `/authorize`.
+4. Paste your NovaCal API key.
+5. The Worker verifies it with `GET /v1/users/me`, stores it, and completes the OAuth flow.
