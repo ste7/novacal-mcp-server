@@ -1,0 +1,47 @@
+import type { Env, JsonValue } from "./types";
+
+export function jsonText(data: unknown) {
+  return JSON.stringify(data, null, 2);
+}
+
+export function response(data: unknown, init?: ResponseInit) {
+  return new Response(JSON.stringify(data, null, 2), {
+    ...init,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      ...(init?.headers ?? {}),
+    },
+  });
+}
+
+export async function request(
+  env: Pick<Env, "NOVACAL_API_BASE_URL">,
+  apiKey: string,
+  path: string,
+  init?: RequestInit,
+) {
+  const res = await fetch(`${env.NOVACAL_API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+
+  if (res.status === 204) {
+    return { status: res.status, data: null as JsonValue };
+  }
+
+  const text = await res.text();
+  const data = text ? (JSON.parse(text) as JsonValue) : null;
+
+  if (!res.ok) {
+    throw new Error(
+      `NovaCal API request failed (${res.status}): ${jsonText(data)}`,
+    );
+  }
+
+  return { status: res.status, data };
+}

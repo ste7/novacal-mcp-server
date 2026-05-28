@@ -63,3 +63,6 @@ npm run deploy
 3. On first connect, the Worker sends you to `/authorize`.
 4. Paste your NovaCal API key.
 5. The Worker verifies it with `GET /v1/users/me`, stores it, and completes the OAuth flow.
+
+to inspect locally, run:
+npx @modelcontextprotocol/inspector

@@ -1,3 +1,4 @@
+import { request } from "./api";
 import type {
   Env,
   NovaCalUser,
@@ -15,55 +16,13 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-function jsonText(data: unknown) {
-  return JSON.stringify(data, null, 2);
-}
-
-function buildHeaders(apiKey: string) {
-  return {
-    Authorization: `Bearer ${apiKey}`,
-    Accept: "application/json",
-    "Content-Type": "application/json",
-  };
-}
-
-async function novacalFetch(
-  env: Pick<Env, "NOVACAL_API_BASE_URL">,
-  apiKey: string,
-  path: string,
-  init?: RequestInit,
-) {
-  const response = await fetch(`${env.NOVACAL_API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      ...buildHeaders(apiKey),
-      ...(init?.headers ?? {}),
-    },
-  });
-
-  if (response.status === 204) {
-    return { status: response.status, data: null };
-  }
-
-  const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
-
-  if (!response.ok) {
-    throw new Error(
-      `NovaCal API request failed (${response.status}): ${jsonText(data)}`,
-    );
-  }
-
-  return { status: response.status, data };
-}
-
 function getUserName(user: NovaCalUser) {
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
   return fullName || user.name?.trim() || user.email?.trim() || `NovaCal user ${user.id}`;
 }
 
 export async function fetchNovaCalUser(env: Env, apiKey: string) {
-  const result = await novacalFetch(env, apiKey, "/v1/users/me");
+  const result = await request(env, apiKey, "/v1/users/me");
   const data = result.data as { success?: boolean; data?: NovaCalUser } | null;
   if (!data?.data?.id) {
     throw new Error("NovaCal API returned an unexpected user payload.");

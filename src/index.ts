@@ -9,53 +9,8 @@ import {
   renderAuthorizePage,
   upsertCredential,
 } from "./auth";
-import type { Env, JsonValue, OAuthRequest, OAuthSessionProps } from "./types";
-
-function json(data: unknown, init?: ResponseInit) {
-  return new Response(JSON.stringify(data, null, 2), {
-    ...init,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...(init?.headers ?? {}),
-    },
-  });
-}
-
-function jsonText(data: unknown) {
-  return JSON.stringify(data, null, 2);
-}
-
-async function novacalFetch(
-  env: Pick<Env, "NOVACAL_API_BASE_URL">,
-  apiKey: string,
-  path: string,
-  init?: RequestInit,
-) {
-  const response = await fetch(`${env.NOVACAL_API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
-
-  if (response.status === 204) {
-    return { status: response.status, data: null };
-  }
-
-  const text = await response.text();
-  const data = text ? (JSON.parse(text) as JsonValue) : null;
-
-  if (!response.ok) {
-    throw new Error(
-      `NovaCal API request failed (${response.status}): ${jsonText(data)}`,
-    );
-  }
-
-  return { status: response.status, data };
-}
+import { request, jsonText, response } from "./api";
+import type { Env, OAuthRequest, OAuthSessionProps } from "./types";
 
 function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
   const server = new McpServer(
@@ -80,7 +35,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       },
     },
     async () => {
-      const result = await novacalFetch(env, apiKey, "/v1/event-types");
+      const result = await request(env, apiKey, "/v1/event-types");
       return {
         content: [{ type: "text", text: jsonText(result.data) }],
         structuredContent: { result: result.data },
@@ -102,7 +57,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       },
     },
     async ({ id }) => {
-      const result = await novacalFetch(env, apiKey, `/v1/event-types/${id}`);
+      const result = await request(env, apiKey, `/v1/event-types/${id}`);
       return {
         content: [{ type: "text", text: jsonText(result.data) }],
         structuredContent: { result: result.data },
@@ -135,7 +90,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       }),
     },
     async (input) => {
-      const result = await novacalFetch(env, apiKey, "/v1/event-types", {
+      const result = await request(env, apiKey, "/v1/event-types", {
         method: "POST",
         body: JSON.stringify(input),
       });
@@ -167,7 +122,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
         start,
         end,
       });
-      const result = await novacalFetch(
+      const result = await request(
         env,
         apiKey,
         `/v1/availability?${query.toString()}`,
@@ -190,7 +145,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       },
     },
     async () => {
-      const result = await novacalFetch(env, apiKey, "/v1/events");
+      const result = await request(env, apiKey, "/v1/events");
       return {
         content: [{ type: "text", text: jsonText(result.data) }],
         structuredContent: { result: result.data },
@@ -218,7 +173,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       }),
     },
     async (input) => {
-      const result = await novacalFetch(env, apiKey, "/v1/events", {
+      const result = await request(env, apiKey, "/v1/events", {
         method: "POST",
         body: JSON.stringify(input),
       });
@@ -236,7 +191,7 @@ class McpApiHandler extends WorkerEntrypoint<Env> {
   async fetch(request: Request) {
     const session = (this.ctx as ExecutionContext & { props?: OAuthSessionProps }).props;
     if (!session?.userId) {
-      return json(
+      return response(
         { error: "Missing authenticated user session." },
         { status: 401 },
       );
@@ -244,7 +199,7 @@ class McpApiHandler extends WorkerEntrypoint<Env> {
 
     const credential = await getCredential(this.env, session.userId);
     if (!credential) {
-      return json(
+      return response(
         {
           error:
             "No NovaCal API key is stored for this user. Reconnect and submit your key again.",
@@ -269,7 +224,7 @@ const defaultHandler = {
     const url = new URL(request.url);
 
     if (url.pathname === "/") {
-      return json({
+      return response({
         name: "NovaCal MCP Server",
         status: "ok",
         endpoint: "/mcp",
@@ -278,7 +233,7 @@ const defaultHandler = {
     }
 
     if (url.pathname === "/health") {
-      return json({ ok: true });
+      return response({ ok: true });
     }
 
     if (url.pathname === "/authorize") {

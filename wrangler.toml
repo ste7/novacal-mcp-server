@@ -2,13 +2,9 @@ name = "novacal-mcp-server"
 main = "src/index.ts"
 compatibility_date = "2026-05-26"
 
+# Production — uses real Cloudflare KV + D1
 [vars]
 NOVACAL_API_BASE_URL = "https://api.novacal.io"
-
-# Create these resources first:
-#   npx wrangler kv namespace create OAUTH_KV
-#   npx wrangler d1 create novacal-mcp-server-db
-# Then replace the IDs below.
 
 [[kv_namespaces]]
 binding = "OAUTH_KV"
@@ -22,3 +18,19 @@ database_name = "novacal-mcp-server-db"
 database_id = "e46349e5-3bb5-402e-ac1b-84f6466d3dbd"
 preview_database_id = "e46349e5-3bb5-402e-ac1b-84f6466d3dbd"
 remote = true
+
+# Dev — uses local wrangler simulation, no remote resources touched
+# Run with: wrangler dev --env dev
+[env.dev]
+
+[env.dev.vars]
+NOVACAL_API_BASE_URL = "http://localhost:8010"
+
+[[env.dev.kv_namespaces]]
+binding = "OAUTH_KV"
+id = "local-oauth-kv"
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "novacal-mcp-server-db-dev"
+database_id = "local-db"
