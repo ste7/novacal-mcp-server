@@ -18,14 +18,14 @@ function escapeHtml(value: string) {
 
 function getUserName(user: NovaCalUser) {
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
-  return fullName || user.name?.trim() || user.email?.trim() || `NovaCal user ${user.id}`;
+  return fullName || user.name?.trim() || user.email?.trim() || `Novacal user ${user.id}`;
 }
 
 export async function fetchNovaCalUser(env: Env, apiKey: string) {
   const result = await request(env, apiKey, "/v1/users/me");
   const data = result.data as { success?: boolean; data?: NovaCalUser } | null;
   if (!data?.data?.id) {
-    throw new Error("NovaCal API returned an unexpected user payload.");
+    throw new Error("Novacal API returned an unexpected user payload.");
   }
   return data.data;
 }
@@ -101,7 +101,7 @@ export function renderAuthorizePage(options: {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Connect NovaCal</title>
+    <title>Connect Novacal</title>
     <style>
       :root {
         color-scheme: light dark;
@@ -183,8 +183,8 @@ export function renderAuthorizePage(options: {
   <body>
     <main>
       <section class="panel">
-        <h1>Connect NovaCal</h1>
-        <p>${escapeHtml(options.clientName)} wants to use your NovaCal MCP tools.</p>
+        <h1>Connect Novacal</h1>
+        <p>${escapeHtml(options.clientName)} wants to use your Novacal MCP tools.</p>
         <p class="meta">Requested scope: ${escapeHtml(scopeLabel)}</p>
         ${
           options.error
@@ -199,7 +199,7 @@ export function renderAuthorizePage(options: {
           <input type="hidden" name="state" value="${escapeHtml(options.oauthRequest.state)}" />
           <input type="hidden" name="code_challenge" value="${escapeHtml(options.oauthRequest.codeChallenge ?? "")}" />
           <input type="hidden" name="code_challenge_method" value="${escapeHtml(options.oauthRequest.codeChallengeMethod ?? "")}" />
-          <label for="api_key">NovaCal API key</label>
+          <label for="api_key">Novacal API key</label>
           <input
             id="api_key"
             name="api_key"
@@ -212,7 +212,7 @@ export function renderAuthorizePage(options: {
           <button type="submit">Connect</button>
         </form>
         <small>
-          MVP note: this stores your NovaCal API key in this Worker's database so MCP tools can call the NovaCal API on your behalf.
+          MVP note: this stores your Novacal API key in this Worker's database so MCP tools can call the Novacal API on your behalf.
         </small>
       </section>
     </main>

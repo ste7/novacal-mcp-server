@@ -25,10 +25,10 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
   );
 
   server.registerTool(
-    "list_event_types",
+    "get_event_types",
     {
-      title: "List Event Types",
-      description: "List all event types available to the authenticated NovaCal account.",
+      title: "Get Event Types",
+      description: "Get all event types available to the authenticated NovaCal account.",
       annotations: {
         readOnlyHint: true,
         idempotentHint: true,
@@ -135,10 +135,10 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
   );
 
   server.registerTool(
-    "list_events",
+    "get_events",
     {
-      title: "List Events",
-      description: "List events available to the authenticated NovaCal account.",
+      title: "Get Events",
+      description: "Get events available to the authenticated NovaCal account.",
       annotations: {
         readOnlyHint: true,
         idempotentHint: true,

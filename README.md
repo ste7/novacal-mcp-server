@@ -6,11 +6,11 @@ Users connect to the MCP server with OAuth, then paste their NovaCal API key onc
 
 ## MVP tools
 
-- `list_event_types`
+- `get_event_types`
 - `get_event_type`
 - `create_event_type`
 - `get_availability`
-- `list_events`
+- `get_events`
 - `create_event`
 
 ## Environment variables
