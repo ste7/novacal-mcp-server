@@ -13,6 +13,7 @@ Users connect to the MCP server with OAuth, then paste their NovaCal API key onc
 - `get_events`
 - `create_event`
 - `cancel_event`
+- `reschedule_event`
 
 ## Availability date ranges
 

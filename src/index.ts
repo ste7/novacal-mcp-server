@@ -230,6 +230,51 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     },
   );
 
+  server.registerTool(
+    "reschedule_event",
+    {
+      title: "Reschedule Event",
+      description:
+        "Reschedule a future NovaCal event by ID. The event must belong to the authenticated NovaCal account, must not be canceled, and the new time must satisfy availability and scheduling notice rules.",
+      inputSchema: z.object({
+        id: z.number().int().positive().describe("Numeric ID of the event to reschedule."),
+        start: z
+          .string()
+          .datetime()
+          .describe("New event start datetime in ISO 8601 format."),
+        end: z
+          .string()
+          .datetime()
+          .describe("New event end datetime in ISO 8601 format. Must be after start."),
+        timezone: z
+          .string()
+          .min(1)
+          .describe("IANA timezone for the reschedule request, e.g. Europe/Belgrade."),
+        time_format: z
+          .union([z.literal(12), z.literal(24)])
+          .describe("Preferred display time format for the rescheduled event."),
+        user_role: z
+          .union([z.literal("host"), z.literal("booker")])
+          .optional()
+          .describe("Optional role perspective for the update. Defaults to booker."),
+        form_field_answers: z
+          .record(z.unknown())
+          .optional()
+          .describe("Optional updated answers for event form fields shown during reschedule."),
+      }),
+    },
+    async ({ id, ...input }) => {
+      const result = await request(env, apiKey, `/v1/events/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(input),
+      });
+      return {
+        content: [{ type: "text", text: jsonText(result.data) }],
+        structuredContent: { result: result.data },
+      };
+    },
+  );
+
   return server;
 }
 
