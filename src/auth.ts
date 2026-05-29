@@ -68,6 +68,7 @@ export async function upsertCredential(env: Env, apiKey: string, user: NovaCalUs
       novacalUserId: user.id,
       email: user.email ?? null,
       name: fullName,
+      timezone: user.timezone ?? null,
     } satisfies OAuthSessionProps,
   };
 }

@@ -38,6 +38,7 @@ export type OAuthSessionProps = {
   novacalUserId: number;
   email: string | null;
   name: string;
+  timezone: string | null;
 };
 
 export type Env = {
@@ -53,6 +54,7 @@ export type NovaCalUser = {
   first_name?: string | null;
   last_name?: string | null;
   name?: string | null;
+  timezone?: string | null;
 };
 
 export type StoredCredential = {

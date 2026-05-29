@@ -13,6 +13,8 @@ import { request, jsonText, response } from "./api";
 import type { Env, OAuthRequest, OAuthSessionProps } from "./types";
 
 function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
+  const timezone = session.timezone ?? "UTC";
+
   const server = new McpServer(
     {
       name: "novacal-mcp",
@@ -20,7 +22,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     },
     {
       instructions:
-        `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}.`,
+        `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC.`,
     },
   );
 
@@ -394,6 +396,7 @@ const defaultHandler = {
               email: novacalUser.email ?? null,
               name: stored.props.name,
               novacalUserId: novacalUser.id,
+              timezone: stored.props.timezone,
             },
             scope: grantedScope,
             props: stored.props,
