@@ -3,16 +3,20 @@ main = "src/index.ts"
 compatibility_date = "2026-05-26"
 
 # Production — uses real Cloudflare KV + D1
-[vars]
+# Run with: wrangler deploy --env production
+[env.production]
+name = "novacal-mcp-server"
+
+[env.production.vars]
 NOVACAL_API_BASE_URL = "https://api.novacal.io"
 
-[[kv_namespaces]]
+[[env.production.kv_namespaces]]
 binding = "OAUTH_KV"
 id = "20cbd04c6aaa46469ea9976430cf4f91"
 preview_id = "20cbd04c6aaa46469ea9976430cf4f91"
 remote = true
 
-[[d1_databases]]
+[[env.production.d1_databases]]
 binding = "DB"
 database_name = "novacal-mcp-server-db"
 database_id = "e46349e5-3bb5-402e-ac1b-84f6466d3dbd"

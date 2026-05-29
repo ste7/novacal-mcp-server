@@ -85,6 +85,8 @@ The OAuth authorize page is at `http://127.0.0.1:8787/authorize`.
 npm run deploy
 ```
 
+This deploys the `production` Wrangler environment.
+
 ## Connection flow
 
 1. Add the remote MCP URL in your client:

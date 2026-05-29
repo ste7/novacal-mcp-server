@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --env dev",
-    "deploy": "wrangler deploy",
+    "deploy": "wrangler deploy --env production",
     "check": "tsc --noEmit"
   },
   "dependencies": {
