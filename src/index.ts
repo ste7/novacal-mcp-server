@@ -105,11 +105,20 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     "get_availability",
     {
       title: "Get Availability",
-      description: "Get availability ranges for an event type between two dates.",
+      description:
+        "Get availability ranges for an event type between two dates. The date range is start-inclusive and end-exclusive. For one calendar day, set end to the next day, e.g. start=2026-05-29 and end=2026-05-30.",
       inputSchema: z.object({
         event_type_id: z.number().int().positive(),
-        start: z.string().date(),
-        end: z.string().date(),
+        start: z
+          .string()
+          .date()
+          .describe("Inclusive start date in YYYY-MM-DD format."),
+        end: z
+          .string()
+          .date()
+          .describe(
+            "Exclusive end date in YYYY-MM-DD format. For one day, use the next calendar day. Same start and end means an empty range.",
+          ),
       }),
       annotations: {
         readOnlyHint: true,

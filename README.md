@@ -13,6 +13,32 @@ Users connect to the MCP server with OAuth, then paste their NovaCal API key onc
 - `get_events`
 - `create_event`
 
+## Availability date ranges
+
+`get_availability` accepts `start` and `end` as `YYYY-MM-DD` dates.
+
+The range is **start-inclusive** and **end-exclusive**:
+
+```txt
+[start 00:00, end 00:00)
+```
+
+For a single day, pass the next calendar day as `end`.
+
+Examples:
+
+```json
+{
+  "event_type_id": 123,
+  "start": "2026-05-29",
+  "end": "2026-05-30"
+}
+```
+
+This returns availability for May 29, 2026.
+
+Do not use the same value for `start` and `end` when asking for one day. For example, `start=2026-05-29` and `end=2026-05-29` is an empty range and returns no slots.
+
 ## Environment variables
 
 - `NOVACAL_API_BASE_URL` - defaults to `https://api.novacal.io`
