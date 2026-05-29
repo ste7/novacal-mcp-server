@@ -20,7 +20,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     },
     {
       instructions:
-        `Use these tools to inspect event types, availability, and events in NovaCal. The authenticated NovaCal account is ${session.name}${session.email ? ` (${session.email})` : ""}.`,
+        `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}.`,
     },
   );
 
@@ -28,7 +28,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     "get_event_types",
     {
       title: "Get Event Types",
-      description: "Get all event types available to the authenticated NovaCal account.",
+      description: "Get all event types available to the authenticated Novacal account.",
       annotations: {
         readOnlyHint: true,
         idempotentHint: true,
@@ -69,7 +69,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     "create_event_type",
     {
       title: "Create Event Type",
-      description: "Create a NovaCal event type.",
+      description: "Create a Novacal event type.",
       inputSchema: z.object({
         name: z.string().min(1).max(55),
         slug: z.string().min(1).max(80),
@@ -106,7 +106,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     {
       title: "Get Availability",
       description:
-        "Get availability ranges for an event type between two dates. The date range is start-inclusive and end-exclusive. For one calendar day, set end to the next day, e.g. start=2026-05-29 and end=2026-05-30.",
+        "Get availability ranges for an event type between two dates. The date range is start-inclusive and end-exclusive. For one calendar day, set end to the next day, e.g. start=2026-05-29 and end=2026-05-30. Using the same date for start and end is an empty range. Returned availability is converted to the requested IANA timezone, or UTC when timezone is omitted.",
       inputSchema: z.object({
         event_type_id: z.number().int().positive(),
         start: z
@@ -119,17 +119,25 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
           .describe(
             "Exclusive end date in YYYY-MM-DD format. For one day, use the next calendar day. Same start and end means an empty range.",
           ),
+        timezone: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            "Optional IANA timezone for returned availability ranges, e.g. Europe/Amsterdam. Defaults to UTC.",
+          ),
       }),
       annotations: {
         readOnlyHint: true,
         idempotentHint: true,
       },
     },
-    async ({ event_type_id, start, end }) => {
+    async ({ event_type_id, start, end, timezone = "UTC" }) => {
       const query = new URLSearchParams({
         event_type_id: String(event_type_id),
         start,
         end,
+        timezone,
       });
       const result = await request(
         env,
@@ -147,7 +155,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     "get_events",
     {
       title: "Get Events",
-      description: "Get events available to the authenticated NovaCal account.",
+      description: "Get events available to the authenticated Novacal account.",
       annotations: {
         readOnlyHint: true,
         idempotentHint: true,
@@ -166,7 +174,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     "create_event",
     {
       title: "Create Event",
-      description: "Book a new event using the NovaCal public API.",
+      description: "Book a new event using the Novacal public API.",
       inputSchema: z.object({
         event_type_id: z.number().int().positive(),
         start: z.string().datetime(),
@@ -193,6 +201,35 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     },
   );
 
+  server.registerTool(
+    "cancel_event",
+    {
+      title: "Cancel Event",
+      description:
+        "Cancel a future Novacal event by ID. The event must belong to the authenticated Novacal account and must not have already started or passed.",
+      inputSchema: z.object({
+        id: z.number().int().positive().describe("Numeric ID of the event to cancel."),
+        cancellation_reason: z
+          .string()
+          .max(255)
+          .optional()
+          .describe("Optional reason for canceling the event, up to 255 characters."),
+      }),
+    },
+    async ({ id, cancellation_reason }) => {
+      const body =
+        cancellation_reason === undefined ? {} : { cancellation_reason };
+      const result = await request(env, apiKey, `/v1/events/${id}/cancel`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+      return {
+        content: [{ type: "text", text: jsonText(result.data) }],
+        structuredContent: { result: result.data },
+      };
+    },
+  );
+
   return server;
 }
 
@@ -211,7 +248,7 @@ class McpApiHandler extends WorkerEntrypoint<Env> {
       return response(
         {
           error:
-            "No NovaCal API key is stored for this user. Reconnect and submit your key again.",
+            "No Novacal API key is stored for this user. Reconnect and submit your key again.",
         },
         { status: 403 },
       );
@@ -234,7 +271,7 @@ const defaultHandler = {
 
     if (url.pathname === "/") {
       return response({
-        name: "NovaCal MCP Server",
+        name: "Novacal MCP Server",
         status: "ok",
         endpoint: "/mcp",
         auth: "oauth",
@@ -288,7 +325,7 @@ const defaultHandler = {
               clientName,
               requestedScopes: oauthRequest.scope,
               oauthRequest: formOauthRequest,
-              error: "NovaCal API key is required.",
+              error: "Novacal API key is required.",
             }),
             {
               status: 400,
@@ -322,7 +359,7 @@ const defaultHandler = {
           const message =
             error instanceof Error
               ? error.message
-              : "Unable to verify that NovaCal API key.";
+              : "Unable to verify that Novacal API key.";
 
           return new Response(
             renderAuthorizePage({

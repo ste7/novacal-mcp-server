@@ -12,6 +12,7 @@ Users connect to the MCP server with OAuth, then paste their NovaCal API key onc
 - `get_availability`
 - `get_events`
 - `create_event`
+- `cancel_event`
 
 ## Availability date ranges
 
@@ -31,13 +32,16 @@ Examples:
 {
   "event_type_id": 123,
   "start": "2026-05-29",
-  "end": "2026-05-30"
+  "end": "2026-05-30",
+  "timezone": "Europe/Amsterdam"
 }
 ```
 
 This returns availability for May 29, 2026.
 
 Do not use the same value for `start` and `end` when asking for one day. For example, `start=2026-05-29` and `end=2026-05-29` is an empty range and returns no slots.
+
+`timezone` is optional and defaults to `UTC`. When provided, use an IANA timezone such as `Europe/Amsterdam`, `America/New_York`, or `Asia/Tokyo`.
 
 ## Environment variables
 
