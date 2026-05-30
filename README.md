@@ -15,6 +15,18 @@ Users connect to the MCP server with OAuth, then paste their NovaCal API key onc
 - `cancel_event`
 - `reschedule_event`
 
+## Event type scope
+
+`get_event_types` accepts an optional `scope`:
+
+```json
+{
+  "scope": "personal"
+}
+```
+
+Use `personal` for the authenticated account owner's event types and `team` for team event types. Omit `scope` to return both.
+
 ## Availability date ranges
 
 `get_availability` accepts `start` and `end` as `YYYY-MM-DD` dates.

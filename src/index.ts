@@ -22,7 +22,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     },
     {
       instructions:
-        `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC.`,
+        `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC. When selecting an event type for a booking, call get_event_types with scope="personal" unless the user explicitly asks for a team, shared, collective, or round-robin event type.`,
     },
   );
 
@@ -30,14 +30,34 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     "get_event_types",
     {
       title: "Get Event Types",
-      description: "Get all event types available to the authenticated Novacal account.",
+      description:
+        "Get event types available to the authenticated Novacal account. Use scope='personal' for the account owner's event types, scope='team' for team event types, or omit scope to return both.",
+      inputSchema: z.object({
+        scope: z
+          .enum(["personal", "team"])
+          .optional()
+          .describe(
+            "Optional ownership filter. Use personal unless the user explicitly asks for a team/shared event type.",
+          ),
+      }),
       annotations: {
         readOnlyHint: true,
         idempotentHint: true,
       },
     },
-    async () => {
-      const result = await request(env, apiKey, "/v1/event-types");
+    async ({ scope }) => {
+      const query = new URLSearchParams();
+
+      if (scope) {
+        query.set("scope", scope);
+      }
+
+      const result = await request(
+        env,
+        apiKey,
+        `/v1/event-types${query.size ? `?${query.toString()}` : ""}`,
+      );
+
       return {
         content: [{ type: "text", text: jsonText(result.data) }],
         structuredContent: { result: result.data },
