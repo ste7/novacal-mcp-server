@@ -8,7 +8,9 @@
     "deploy": "wrangler deploy --env production",
     "check": "tsc --noEmit",
     "lint": "biome check ./src",
-    "format": "biome check --write ./src"
+    "format": "biome check --write ./src",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^0.0.6",
@@ -19,6 +21,7 @@
     "@biomejs/biome": "^2.5.3",
     "@cloudflare/workers-types": "^4.20260524.0",
     "typescript": "^5.8.3",
+    "vitest": "^3.2.7",
     "wrangler": "^4.17.0"
   }
 }
