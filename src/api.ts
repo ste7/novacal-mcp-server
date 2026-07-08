@@ -30,15 +30,27 @@ export async function request(
   path: string,
   init?: RequestInit,
 ) {
-  const res = await fetch(`${env.NOVACAL_API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${env.NOVACAL_API_BASE_URL}${path}`, {
+      ...init,
+      signal: AbortSignal.timeout(30_000),
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      throw new UpstreamApiError(
+        0,
+        "Novacal API request timed out after 30s. Try again shortly.",
+      );
+    }
+    throw error;
+  }
 
   if (res.status === 204) {
     return { status: res.status, data: null as JsonValue };
