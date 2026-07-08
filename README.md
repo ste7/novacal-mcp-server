@@ -6,18 +6,18 @@ Users connect to the MCP server with OAuth, then paste their Novacal API key onc
 
 ## MVP tools
 
-- `get_event_types`
-- `get_event_type`
-- `create_event_type`
-- `get_availability`
-- `get_events`
-- `create_event`
-- `cancel_event`
-- `reschedule_event`
+- `novacal_get_event_types`
+- `novacal_get_event_type`
+- `novacal_create_event_type`
+- `novacal_get_availability`
+- `novacal_get_events`
+- `novacal_create_event`
+- `novacal_cancel_event`
+- `novacal_reschedule_event`
 
 ## Event type scope
 
-`get_event_types` accepts an optional `scope`:
+`novacal_get_event_types` accepts an optional `scope`:
 
 ```json
 {
@@ -29,7 +29,7 @@ Use `personal` for the authenticated account owner's event types and `team` for 
 
 ## Availability date ranges
 
-`get_availability` accepts `start` and `end` as `YYYY-MM-DD` dates.
+`novacal_get_availability` accepts `start` and `end` as `YYYY-MM-DD` dates.
 
 The range is **start-inclusive** and **end-exclusive**:
 

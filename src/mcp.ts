@@ -29,12 +29,12 @@ export function buildMcpServer(
       version,
     },
     {
-      instructions: `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC. When selecting an event type for a booking, call get_event_types with scope="personal" unless the user explicitly asks for a team, shared, collective, or round-robin event type.`,
+      instructions: `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC. When selecting an event type for a booking, call novacal_get_event_types with scope="personal" unless the user explicitly asks for a team, shared, collective, or round-robin event type.`,
     },
   );
 
   server.registerTool(
-    "get_event_types",
+    "novacal_get_event_types",
     {
       title: "Get Event Types",
       description:
@@ -62,7 +62,7 @@ export function buildMcpServer(
   );
 
   server.registerTool(
-    "get_event_type",
+    "novacal_get_event_type",
     {
       title: "Get Event Type",
       description:
@@ -85,7 +85,7 @@ export function buildMcpServer(
   );
 
   server.registerTool(
-    "create_event_type",
+    "novacal_create_event_type",
     {
       title: "Create Event Type",
       description:
@@ -124,7 +124,7 @@ export function buildMcpServer(
   );
 
   server.registerTool(
-    "get_availability",
+    "novacal_get_availability",
     {
       title: "Get Availability",
       description:
@@ -164,7 +164,7 @@ export function buildMcpServer(
   );
 
   server.registerTool(
-    "get_events",
+    "novacal_get_events",
     {
       title: "Get Events",
       description:
@@ -184,7 +184,7 @@ export function buildMcpServer(
   );
 
   server.registerTool(
-    "create_event",
+    "novacal_create_event",
     {
       title: "Create Event",
       description:
@@ -216,7 +216,7 @@ export function buildMcpServer(
   );
 
   server.registerTool(
-    "cancel_event",
+    "novacal_cancel_event",
     {
       title: "Cancel Event",
       description:
@@ -249,7 +249,7 @@ export function buildMcpServer(
   );
 
   server.registerTool(
-    "reschedule_event",
+    "novacal_reschedule_event",
     {
       title: "Reschedule Event",
       description:
