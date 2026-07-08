@@ -1,16 +1,20 @@
-import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
+import { WorkerEntrypoint } from "cloudflare:workers";
+import {
+  type AuthRequest,
+  OAuthProvider,
+} from "@cloudflare/workers-oauth-provider";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { WorkerEntrypoint } from "cloudflare:workers";
 import { z } from "zod";
+import { request, response } from "./api";
 import {
   fetchNovaCalUser,
   getCredential,
   renderAuthorizePage,
   upsertCredential,
 } from "./auth";
-import { request, jsonText, response } from "./api";
-import type { Env, OAuthRequest, OAuthSessionProps } from "./types";
+import { failedResult, okResult } from "./responses";
+import type { Env, OAuthSessionProps } from "./types";
 
 function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
   const timezone = session.timezone ?? "UTC";
@@ -21,8 +25,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       version: "0.2.0",
     },
     {
-      instructions:
-        `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC. When selecting an event type for a booking, call get_event_types with scope="personal" unless the user explicitly asks for a team, shared, collective, or round-robin event type.`,
+      instructions: `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC. When selecting an event type for a booking, call get_event_types with scope="personal" unless the user explicitly asks for a team, shared, collective, or round-robin event type.`,
     },
   );
 
@@ -46,22 +49,23 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       },
     },
     async ({ scope }) => {
-      const query = new URLSearchParams();
+      try {
+        const query = new URLSearchParams();
 
-      if (scope) {
-        query.set("scope", scope);
+        if (scope) {
+          query.set("scope", scope);
+        }
+
+        const result = await request(
+          env,
+          apiKey,
+          `/v1/event-types${query.size ? `?${query.toString()}` : ""}`,
+        );
+
+        return okResult(result.data);
+      } catch (error) {
+        return failedResult(error);
       }
-
-      const result = await request(
-        env,
-        apiKey,
-        `/v1/event-types${query.size ? `?${query.toString()}` : ""}`,
-      );
-
-      return {
-        content: [{ type: "text", text: jsonText(result.data) }],
-        structuredContent: { result: result.data },
-      };
     },
   );
 
@@ -79,11 +83,16 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       },
     },
     async ({ id }) => {
-      const result = await request(env, apiKey, `/v1/event-types/${id}`);
-      return {
-        content: [{ type: "text", text: jsonText(result.data) }],
-        structuredContent: { result: result.data },
-      };
+      try {
+        const result = await request(
+          env,
+          apiKey,
+          `/v1/event-types/${encodeURIComponent(id)}`,
+        );
+        return okResult(result.data);
+      } catch (error) {
+        return failedResult(error);
+      }
     },
   );
 
@@ -107,19 +116,22 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
         buffer_time_before_event: z.number().int().min(0).max(120).optional(),
         buffer_time_after_event: z.number().int().min(0).max(120).optional(),
         min_scheduling_notice: z.number().int().min(0).max(43200).optional(),
-        min_scheduling_notice_type: z.enum(["minutes", "hours", "days"]).optional(),
+        min_scheduling_notice_type: z
+          .enum(["minutes", "hours", "days"])
+          .optional(),
         team_id: z.number().int().positive().optional(),
       }),
     },
     async (input) => {
-      const result = await request(env, apiKey, "/v1/event-types", {
-        method: "POST",
-        body: JSON.stringify(input),
-      });
-      return {
-        content: [{ type: "text", text: jsonText(result.data) }],
-        structuredContent: { result: result.data },
-      };
+      try {
+        const result = await request(env, apiKey, "/v1/event-types", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        return okResult(result.data);
+      } catch (error) {
+        return failedResult(error);
+      }
     },
   );
 
@@ -155,21 +167,22 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       },
     },
     async ({ event_type_id, start, end, timezone = "UTC" }) => {
-      const query = new URLSearchParams({
-        event_type_id: String(event_type_id),
-        start,
-        end,
-        timezone,
-      });
-      const result = await request(
-        env,
-        apiKey,
-        `/v1/availability?${query.toString()}`,
-      );
-      return {
-        content: [{ type: "text", text: jsonText(result.data) }],
-        structuredContent: { result: result.data },
-      };
+      try {
+        const query = new URLSearchParams({
+          event_type_id: String(event_type_id),
+          start,
+          end,
+          timezone,
+        });
+        const result = await request(
+          env,
+          apiKey,
+          `/v1/availability?${query.toString()}`,
+        );
+        return okResult(result.data);
+      } catch (error) {
+        return failedResult(error);
+      }
     },
   );
 
@@ -184,11 +197,12 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       },
     },
     async () => {
-      const result = await request(env, apiKey, "/v1/events");
-      return {
-        content: [{ type: "text", text: jsonText(result.data) }],
-        structuredContent: { result: result.data },
-      };
+      try {
+        const result = await request(env, apiKey, "/v1/events");
+        return okResult(result.data);
+      } catch (error) {
+        return failedResult(error);
+      }
     },
   );
 
@@ -212,14 +226,15 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       }),
     },
     async (input) => {
-      const result = await request(env, apiKey, "/v1/events", {
-        method: "POST",
-        body: JSON.stringify(input),
-      });
-      return {
-        content: [{ type: "text", text: jsonText(result.data) }],
-        structuredContent: { result: result.data },
-      };
+      try {
+        const result = await request(env, apiKey, "/v1/events", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        return okResult(result.data);
+      } catch (error) {
+        return failedResult(error);
+      }
     },
   );
 
@@ -230,25 +245,37 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       description:
         "Cancel a future Novacal event by ID. The event must belong to the authenticated Novacal account and must not have already started or passed.",
       inputSchema: z.object({
-        id: z.number().int().positive().describe("Numeric ID of the event to cancel."),
+        id: z
+          .number()
+          .int()
+          .positive()
+          .describe("Numeric ID of the event to cancel."),
         cancellation_reason: z
           .string()
           .max(255)
           .optional()
-          .describe("Optional reason for canceling the event, up to 255 characters."),
+          .describe(
+            "Optional reason for canceling the event, up to 255 characters.",
+          ),
       }),
     },
     async ({ id, cancellation_reason }) => {
-      const body =
-        cancellation_reason === undefined ? {} : { cancellation_reason };
-      const result = await request(env, apiKey, `/v1/events/${id}/cancel`, {
-        method: "PUT",
-        body: JSON.stringify(body),
-      });
-      return {
-        content: [{ type: "text", text: jsonText(result.data) }],
-        structuredContent: { result: result.data },
-      };
+      try {
+        const body =
+          cancellation_reason === undefined ? {} : { cancellation_reason };
+        const result = await request(
+          env,
+          apiKey,
+          `/v1/events/${encodeURIComponent(id)}/cancel`,
+          {
+            method: "PUT",
+            body: JSON.stringify(body),
+          },
+        );
+        return okResult(result.data);
+      } catch (error) {
+        return failedResult(error);
+      }
     },
   );
 
@@ -259,7 +286,11 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
       description:
         "Reschedule a future NovaCal event by ID. The event must belong to the authenticated NovaCal account, must not be canceled, and the new time must satisfy availability and scheduling notice rules.",
       inputSchema: z.object({
-        id: z.number().int().positive().describe("Numeric ID of the event to reschedule."),
+        id: z
+          .number()
+          .int()
+          .positive()
+          .describe("Numeric ID of the event to reschedule."),
         start: z
           .string()
           .datetime()
@@ -267,42 +298,56 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
         end: z
           .string()
           .datetime()
-          .describe("New event end datetime in ISO 8601 format. Must be after start."),
+          .describe(
+            "New event end datetime in ISO 8601 format. Must be after start.",
+          ),
         timezone: z
           .string()
           .min(1)
-          .describe("IANA timezone for the reschedule request, e.g. Europe/Belgrade."),
+          .describe(
+            "IANA timezone for the reschedule request, e.g. Europe/Belgrade.",
+          ),
         time_format: z
           .union([z.literal(12), z.literal(24)])
           .describe("Preferred display time format for the rescheduled event."),
         user_role: z
           .union([z.literal("host"), z.literal("booker")])
           .optional()
-          .describe("Optional role perspective for the update. Defaults to booker."),
+          .describe(
+            "Optional role perspective for the update. Defaults to booker.",
+          ),
         form_field_answers: z
           .record(z.unknown())
           .optional()
-          .describe("Optional updated answers for event form fields shown during reschedule."),
+          .describe(
+            "Optional updated answers for event form fields shown during reschedule.",
+          ),
       }),
     },
     async ({ id, ...input }) => {
-      const result = await request(env, apiKey, `/v1/events/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(input),
-      });
-      return {
-        content: [{ type: "text", text: jsonText(result.data) }],
-        structuredContent: { result: result.data },
-      };
+      try {
+        const result = await request(
+          env,
+          apiKey,
+          `/v1/events/${encodeURIComponent(id)}`,
+          {
+            method: "PUT",
+            body: JSON.stringify(input),
+          },
+        );
+        return okResult(result.data);
+      } catch (error) {
+        return failedResult(error);
+      }
     },
   );
 
   return server;
 }
 
-class McpApiHandler extends WorkerEntrypoint<Env> {
+class McpApiHandler extends WorkerEntrypoint<Env, OAuthSessionProps> {
   async fetch(request: Request) {
-    const session = (this.ctx as ExecutionContext & { props?: OAuthSessionProps }).props;
+    const session = this.ctx.props;
     if (!session?.userId) {
       return response(
         { error: "Missing authenticated user session." },
@@ -350,8 +395,11 @@ const defaultHandler = {
     }
 
     if (url.pathname === "/authorize") {
-      const oauthRequest = await typedEnv.OAUTH_PROVIDER.parseAuthRequest(request);
-      const client = await typedEnv.OAUTH_PROVIDER.lookupClient(oauthRequest.clientId);
+      const oauthRequest =
+        await typedEnv.OAUTH_PROVIDER.parseAuthRequest(request);
+      const client = await typedEnv.OAUTH_PROVIDER.lookupClient(
+        oauthRequest.clientId,
+      );
       const clientName = client?.clientName ?? "Unknown MCP client";
 
       if (request.method === "GET") {
@@ -372,7 +420,7 @@ const defaultHandler = {
       if (request.method === "POST") {
         const formData = await request.formData();
         const apiKey = String(formData.get("api_key") ?? "").trim();
-        const formOauthRequest: OAuthRequest = {
+        const formOauthRequest: AuthRequest = {
           responseType: String(formData.get("response_type") ?? "code"),
           clientId: String(formData.get("client_id") ?? ""),
           redirectUri: String(formData.get("redirect_uri") ?? ""),
@@ -381,7 +429,8 @@ const defaultHandler = {
             .map((value) => value.trim())
             .filter(Boolean),
           state: String(formData.get("state") ?? ""),
-          codeChallenge: String(formData.get("code_challenge") ?? "") || undefined,
+          codeChallenge:
+            String(formData.get("code_challenge") ?? "") || undefined,
           codeChallengeMethod:
             String(formData.get("code_challenge_method") ?? "") || undefined,
         };
@@ -407,20 +456,23 @@ const defaultHandler = {
           const novacalUser = await fetchNovaCalUser(typedEnv, apiKey);
           const stored = await upsertCredential(typedEnv, apiKey, novacalUser);
           const grantedScope =
-            formOauthRequest.scope.length > 0 ? formOauthRequest.scope : ["novacal"];
+            formOauthRequest.scope.length > 0
+              ? formOauthRequest.scope
+              : ["novacal"];
 
-          const { redirectTo } = await typedEnv.OAUTH_PROVIDER.completeAuthorization({
-            request: formOauthRequest,
-            userId: stored.userId,
-            metadata: {
-              email: novacalUser.email ?? null,
-              name: stored.props.name,
-              novacalUserId: novacalUser.id,
-              timezone: stored.props.timezone,
-            },
-            scope: grantedScope,
-            props: stored.props,
-          });
+          const { redirectTo } =
+            await typedEnv.OAUTH_PROVIDER.completeAuthorization({
+              request: formOauthRequest,
+              userId: stored.userId,
+              metadata: {
+                email: novacalUser.email ?? null,
+                name: stored.props.name,
+                novacalUserId: novacalUser.id,
+                timezone: stored.props.timezone,
+              },
+              scope: grantedScope,
+              props: stored.props,
+            });
 
           return Response.redirect(redirectTo, 302);
         } catch (error) {

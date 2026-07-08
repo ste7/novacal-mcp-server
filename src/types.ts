@@ -1,3 +1,5 @@
+import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider";
+
 export type JsonValue =
   | string
   | number
@@ -5,33 +7,6 @@ export type JsonValue =
   | null
   | JsonValue[]
   | { [key: string]: JsonValue };
-
-export type OAuthRequest = {
-  responseType: string;
-  clientId: string;
-  redirectUri: string;
-  scope: string[];
-  state: string;
-  codeChallenge?: string;
-  codeChallengeMethod?: string;
-};
-
-export type OAuthClient = {
-  clientId: string;
-  clientName?: string;
-};
-
-export type OAuthHelpers = {
-  parseAuthRequest(request: Request): Promise<OAuthRequest>;
-  lookupClient(clientId: string): Promise<OAuthClient | null>;
-  completeAuthorization(options: {
-    request: OAuthRequest;
-    userId: string;
-    metadata: JsonValue;
-    scope: string[];
-    props: JsonValue;
-  }): Promise<{ redirectTo: string }>;
-};
 
 export type OAuthSessionProps = {
   userId: string;

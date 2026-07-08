@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "wrangler dev --env dev",
     "deploy": "wrangler deploy --env production",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "lint": "biome check ./src",
+    "format": "biome check --write ./src"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^0.0.6",
@@ -14,6 +16,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.5.3",
     "@cloudflare/workers-types": "^4.20260524.0",
     "typescript": "^5.8.3",
     "wrangler": "^4.17.0"

@@ -1,8 +1,8 @@
+import type { AuthRequest } from "@cloudflare/workers-oauth-provider";
 import { request } from "./api";
 import type {
   Env,
   NovaCalUser,
-  OAuthRequest,
   OAuthSessionProps,
   StoredCredential,
 } from "./types";
@@ -17,8 +17,16 @@ function escapeHtml(value: string) {
 }
 
 function getUserName(user: NovaCalUser) {
-  const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
-  return fullName || user.name?.trim() || user.email?.trim() || `Novacal user ${user.id}`;
+  const fullName = [user.first_name, user.last_name]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  return (
+    fullName ||
+    user.name?.trim() ||
+    user.email?.trim() ||
+    `Novacal user ${user.id}`
+  );
 }
 
 export async function fetchNovaCalUser(env: Env, apiKey: string) {
@@ -30,7 +38,11 @@ export async function fetchNovaCalUser(env: Env, apiKey: string) {
   return data.data;
 }
 
-export async function upsertCredential(env: Env, apiKey: string, user: NovaCalUser) {
+export async function upsertCredential(
+  env: Env,
+  apiKey: string,
+  user: NovaCalUser,
+) {
   const userId = `novacal_${user.id}`;
   const fullName = getUserName(user);
 
@@ -88,7 +100,7 @@ export async function getCredential(env: Env, userId: string) {
 export function renderAuthorizePage(options: {
   clientName: string;
   requestedScopes: string[];
-  oauthRequest: OAuthRequest;
+  oauthRequest: AuthRequest;
   error?: string;
   apiKey?: string;
 }) {
