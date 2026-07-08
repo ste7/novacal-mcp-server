@@ -1,4 +1,4 @@
 node_modules
 .wrangler
 .config
-.dev.vars
+.dev.vars*
