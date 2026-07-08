@@ -39,7 +39,7 @@ export async function request(
 
   if (!res.ok) {
     throw new Error(
-      `NovaCal API request failed (${res.status}): ${jsonText(data)}`,
+      `Novacal API request failed (${res.status}): ${jsonText(data)}`,
     );
   }
 

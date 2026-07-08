@@ -27,7 +27,7 @@ export function failedResult(error: unknown): ToolResult {
  * Turn a thrown value into an actionable message for the model.
  *
  * The API client currently throws `Error`s of the form
- * `NovaCal API request failed (401): {..raw json..}`. Rather than surface that
+ * `Novacal API request failed (401): {..raw json..}`. Rather than surface that
  * raw JSON dump, extract the HTTP status and map it to a short hint. (Once the
  * client grows a typed error class in task 2, this can read `error.status`
  * directly.)
@@ -43,23 +43,23 @@ function describeError(error: unknown): string {
     return `${status} — ${hint}`;
   }
 
-  return raw || "Unknown error calling the NovaCal API.";
+  return raw || "Unknown error calling the Novacal API.";
 }
 
 function statusHint(status: number): string | undefined {
   switch (status) {
     case 401:
     case 403:
-      return "NovaCal API key is invalid or revoked. Re-authorize at /authorize.";
+      return "Novacal API key is invalid or revoked. Re-authorize at /authorize.";
     case 404:
-      return "The requested NovaCal resource was not found. Check the ID and try again.";
+      return "The requested Novacal resource was not found. Check the ID and try again.";
     case 422:
-      return "NovaCal rejected the request as invalid. Check the arguments and try again.";
+      return "Novacal rejected the request as invalid. Check the arguments and try again.";
     case 429:
-      return "Rate limited by the NovaCal API. Wait a moment before retrying.";
+      return "Rate limited by the Novacal API. Wait a moment before retrying.";
     default:
       if (status >= 500) {
-        return "The NovaCal API is temporarily unavailable. Try again shortly.";
+        return "The Novacal API is temporarily unavailable. Try again shortly.";
       }
       return undefined;
   }

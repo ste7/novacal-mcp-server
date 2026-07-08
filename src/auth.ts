@@ -2,7 +2,7 @@ import type { AuthRequest } from "@cloudflare/workers-oauth-provider";
 import { request } from "./api";
 import type {
   Env,
-  NovaCalUser,
+  NovacalUser,
   OAuthSessionProps,
   StoredCredential,
 } from "./types";
@@ -16,7 +16,7 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-function getUserName(user: NovaCalUser) {
+function getUserName(user: NovacalUser) {
   const fullName = [user.first_name, user.last_name]
     .filter(Boolean)
     .join(" ")
@@ -29,9 +29,9 @@ function getUserName(user: NovaCalUser) {
   );
 }
 
-export async function fetchNovaCalUser(env: Env, apiKey: string) {
+export async function fetchNovacalUser(env: Env, apiKey: string) {
   const result = await request(env, apiKey, "/v1/users/me");
-  const data = result.data as { success?: boolean; data?: NovaCalUser } | null;
+  const data = result.data as { success?: boolean; data?: NovacalUser } | null;
   if (!data?.data?.id) {
     throw new Error("Novacal API returned an unexpected user payload.");
   }
@@ -41,7 +41,7 @@ export async function fetchNovaCalUser(env: Env, apiKey: string) {
 export async function upsertCredential(
   env: Env,
   apiKey: string,
-  user: NovaCalUser,
+  user: NovacalUser,
 ) {
   const userId = `novacal_${user.id}`;
   const fullName = getUserName(user);

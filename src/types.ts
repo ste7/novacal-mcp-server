@@ -23,7 +23,7 @@ export type Env = {
   OAUTH_PROVIDER: OAuthHelpers;
 };
 
-export type NovaCalUser = {
+export type NovacalUser = {
   id: number;
   email?: string | null;
   first_name?: string | null;

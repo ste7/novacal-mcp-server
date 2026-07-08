@@ -8,7 +8,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 import { request, response } from "./api";
 import {
-  fetchNovaCalUser,
+  fetchNovacalUser,
   getCredential,
   renderAuthorizePage,
   upsertCredential,
@@ -284,7 +284,7 @@ function createServer(env: Env, apiKey: string, session: OAuthSessionProps) {
     {
       title: "Reschedule Event",
       description:
-        "Reschedule a future NovaCal event by ID. The event must belong to the authenticated NovaCal account, must not be canceled, and the new time must satisfy availability and scheduling notice rules.",
+        "Reschedule a future Novacal event by ID. The event must belong to the authenticated Novacal account, must not be canceled, and the new time must satisfy availability and scheduling notice rules.",
       inputSchema: z.object({
         id: z
           .number()
@@ -453,7 +453,7 @@ const defaultHandler = {
         }
 
         try {
-          const novacalUser = await fetchNovaCalUser(typedEnv, apiKey);
+          const novacalUser = await fetchNovacalUser(typedEnv, apiKey);
           const stored = await upsertCredential(typedEnv, apiKey, novacalUser);
           const grantedScope =
             formOauthRequest.scope.length > 0

@@ -1,8 +1,8 @@
-# NovaCal MCP Server
+# Novacal MCP Server
 
-Minimal Cloudflare Worker that exposes a NovaCal MCP server over Streamable HTTP with a simple hosted OAuth flow.
+Minimal Cloudflare Worker that exposes a Novacal MCP server over Streamable HTTP with a simple hosted OAuth flow.
 
-Users connect to the MCP server with OAuth, then paste their NovaCal API key once on the Worker-hosted `/authorize` page. The Worker stores that key in D1 and uses it for MCP tool calls.
+Users connect to the MCP server with OAuth, then paste their Novacal API key once on the Worker-hosted `/authorize` page. The Worker stores that key in D1 and uses it for MCP tool calls.
 
 ## MVP tools
 
@@ -106,7 +106,7 @@ This deploys the `production` Wrangler environment.
    - deployed: `https://<your-worker-url>/mcp`
 2. Use OAuth / remote auth in the MCP client.
 3. On first connect, the Worker sends you to `/authorize`.
-4. Paste your NovaCal API key.
+4. Paste your Novacal API key.
 5. The Worker verifies it with `GET /v1/users/me`, stores it, and completes the OAuth flow.
 
 to inspect locally, run:
