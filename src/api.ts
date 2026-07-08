@@ -1,5 +1,15 @@
 import type { Env, JsonValue } from "./types";
 
+export class UpstreamApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "UpstreamApiError";
+    this.status = status;
+  }
+}
+
 export function jsonText(data: unknown) {
   return JSON.stringify(data, null, 2);
 }
@@ -38,7 +48,8 @@ export async function request(
   const data = text ? (JSON.parse(text) as JsonValue) : null;
 
   if (!res.ok) {
-    throw new Error(
+    throw new UpstreamApiError(
+      res.status,
       `Novacal API request failed (${res.status}): ${jsonText(data)}`,
     );
   }
