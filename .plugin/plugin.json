@@ -1,0 +1,7 @@
+{
+  "name": "novacal",
+  "version": "0.1.0",
+  "description": "Manage your Novacal calendar from your AI client — browse event types, check availability, and book, reschedule, or cancel events.",
+  "homepage": "https://novacal.io",
+  "repository": "https://github.com/ste7/novacal-mcp-server"
+}
