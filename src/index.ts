@@ -14,6 +14,8 @@ import {
 import { buildMcpServer } from "./mcp";
 import type { Env, OAuthSessionProps } from "./types";
 
+const SCOPES_SUPPORTED = ["novacal"];
+
 class McpApiHandler extends WorkerEntrypoint<Env, OAuthSessionProps> {
   async fetch(request: Request) {
     const session = this.ctx.props;
@@ -61,6 +63,39 @@ const defaultHandler = {
 
     if (url.pathname === "/health") {
       return response({ ok: true });
+    }
+
+    // RFC 9728 protected resource metadata. Clients try both the bare path and
+    // the one suffixed with the resource's path. OAuthProvider only adds CORS
+    // to routes it owns, so this handler sets its own.
+    if (
+      url.pathname === "/.well-known/oauth-protected-resource" ||
+      url.pathname === "/.well-known/oauth-protected-resource/mcp"
+    ) {
+      const corsHeaders = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers":
+          "Authorization, Content-Type, MCP-Protocol-Version",
+      };
+
+      if (request.method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: { ...corsHeaders, "Content-Length": "0" },
+        });
+      }
+
+      return response(
+        {
+          resource: new URL("/mcp", url).toString(),
+          authorization_servers: [url.origin],
+          scopes_supported: SCOPES_SUPPORTED,
+          bearer_methods_supported: ["header"],
+          resource_name: "Novacal MCP Server",
+        },
+        { headers: corsHeaders },
+      );
     }
 
     if (url.pathname === "/authorize") {
@@ -180,6 +215,6 @@ export default new OAuthProvider({
   authorizeEndpoint: "/authorize",
   tokenEndpoint: "/token",
   clientRegistrationEndpoint: "/register",
-  scopesSupported: ["novacal"],
+  scopesSupported: SCOPES_SUPPORTED,
   allowImplicitFlow: false,
 });
