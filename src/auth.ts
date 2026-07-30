@@ -175,7 +175,7 @@ export function renderAuthorizePage(options: {
           <button type="submit">Connect</button>
         </form>
         <small>
-          Your Novacal API key is encrypted into your access token so MCP tools can call the Novacal API on your behalf. It is not stored in readable form, and disconnecting the client discards it.
+          Your Novacal API key is encrypted into your access token so MCP tools can call the Novacal API on your behalf. It is not stored in readable form. Removing this connection in your client does not revoke it &mdash; to cut off access, rotate the key in Novacal.
         </small>
       </section>
     </main>
