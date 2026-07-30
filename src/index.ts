@@ -1,8 +1,5 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
-import {
-  type AuthRequest,
-  OAuthProvider,
-} from "@cloudflare/workers-oauth-provider";
+import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { response } from "./api";
 import {
@@ -113,29 +110,20 @@ const defaultHandler = {
       }
 
       if (request.method === "POST") {
+        // The form posts back to this same URL, so `oauthRequest` here is the
+        // query-string request that parseAuthRequest already validated against
+        // the client's registered redirect URIs. Never rebuild it from the
+        // form body — those fields are user-editable and completeAuthorization
+        // does not revalidate them.
         const formData = await request.formData();
         const apiKey = String(formData.get("api_key") ?? "").trim();
-        const formOauthRequest: AuthRequest = {
-          responseType: String(formData.get("response_type") ?? "code"),
-          clientId: String(formData.get("client_id") ?? ""),
-          redirectUri: String(formData.get("redirect_uri") ?? ""),
-          scope: String(formData.get("scope") ?? "")
-            .split(/\s+/)
-            .map((value) => value.trim())
-            .filter(Boolean),
-          state: String(formData.get("state") ?? ""),
-          codeChallenge:
-            String(formData.get("code_challenge") ?? "") || undefined,
-          codeChallengeMethod:
-            String(formData.get("code_challenge_method") ?? "") || undefined,
-        };
 
         if (!apiKey) {
           return new Response(
             renderAuthorizePage({
               clientName,
               requestedScopes: oauthRequest.scope,
-              oauthRequest: formOauthRequest,
+              oauthRequest,
               error: "Novacal API key is required.",
             }),
             {
@@ -151,13 +139,13 @@ const defaultHandler = {
           const novacalUser = await fetchNovacalUser(typedEnv, apiKey);
           const props = buildSessionProps(apiKey, novacalUser);
           const grantedScope =
-            formOauthRequest.scope.length > 0
-              ? formOauthRequest.scope
+            oauthRequest.scope.length > 0
+              ? oauthRequest.scope
               : SCOPES_SUPPORTED;
 
           const { redirectTo } =
             await typedEnv.OAUTH_PROVIDER.completeAuthorization({
-              request: formOauthRequest,
+              request: oauthRequest,
               userId: props.userId,
               // Grant metadata is stored unencrypted — keep the API key out of it.
               metadata: {
@@ -181,7 +169,7 @@ const defaultHandler = {
             renderAuthorizePage({
               clientName,
               requestedScopes: oauthRequest.scope,
-              oauthRequest: formOauthRequest,
+              oauthRequest,
               error: message,
               apiKey,
             }),
