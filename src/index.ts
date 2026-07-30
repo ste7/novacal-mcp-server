@@ -6,10 +6,9 @@ import {
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { response } from "./api";
 import {
+  buildSessionProps,
   fetchNovacalUser,
-  getCredential,
   renderAuthorizePage,
-  upsertCredential,
 } from "./auth";
 import { buildMcpServer } from "./mcp";
 import type { Env, OAuthSessionProps } from "./types";
@@ -19,25 +18,17 @@ const SCOPES_SUPPORTED = ["novacal"];
 class McpApiHandler extends WorkerEntrypoint<Env, OAuthSessionProps> {
   async fetch(request: Request) {
     const session = this.ctx.props;
-    if (!session?.userId) {
+    if (!session?.apiKey) {
       return response(
-        { error: "Missing authenticated user session." },
+        {
+          error:
+            "Missing authenticated user session. Reconnect and submit your Novacal API key again.",
+        },
         { status: 401 },
       );
     }
 
-    const credential = await getCredential(this.env, session.userId);
-    if (!credential) {
-      return response(
-        {
-          error:
-            "No Novacal API key is stored for this user. Reconnect and submit your key again.",
-        },
-        { status: 403 },
-      );
-    }
-
-    const server = buildMcpServer(this.env, credential.api_key, session);
+    const server = buildMcpServer(this.env, session.apiKey, session);
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
     });
@@ -158,24 +149,25 @@ const defaultHandler = {
 
         try {
           const novacalUser = await fetchNovacalUser(typedEnv, apiKey);
-          const stored = await upsertCredential(typedEnv, apiKey, novacalUser);
+          const props = buildSessionProps(apiKey, novacalUser);
           const grantedScope =
             formOauthRequest.scope.length > 0
               ? formOauthRequest.scope
-              : ["novacal"];
+              : SCOPES_SUPPORTED;
 
           const { redirectTo } =
             await typedEnv.OAUTH_PROVIDER.completeAuthorization({
               request: formOauthRequest,
-              userId: stored.userId,
+              userId: props.userId,
+              // Grant metadata is stored unencrypted — keep the API key out of it.
               metadata: {
-                email: novacalUser.email ?? null,
-                name: stored.props.name,
-                novacalUserId: novacalUser.id,
-                timezone: stored.props.timezone,
+                email: props.email,
+                name: props.name,
+                novacalUserId: props.novacalUserId,
+                timezone: props.timezone,
               },
               scope: grantedScope,
-              props: stored.props,
+              props,
             });
 
           return Response.redirect(redirectTo, 302);

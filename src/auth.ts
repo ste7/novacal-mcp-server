@@ -1,11 +1,6 @@
 import type { AuthRequest } from "@cloudflare/workers-oauth-provider";
 import { request } from "./api";
-import type {
-  Env,
-  NovacalUser,
-  OAuthSessionProps,
-  StoredCredential,
-} from "./types";
+import type { Env, NovacalUser, OAuthSessionProps } from "./types";
 
 function escapeHtml(value: string) {
   return value
@@ -38,63 +33,18 @@ export async function fetchNovacalUser(env: Env, apiKey: string) {
   return data.data;
 }
 
-export async function upsertCredential(
-  env: Env,
+export function buildSessionProps(
   apiKey: string,
   user: NovacalUser,
-) {
-  const userId = `novacal_${user.id}`;
-  const fullName = getUserName(user);
-
-  await env.DB.prepare(
-    `INSERT INTO user_credentials (
-      user_id,
-      novacal_user_id,
-      email,
-      full_name,
-      api_key,
-      updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(novacal_user_id) DO UPDATE SET
-      user_id = excluded.user_id,
-      novacal_user_id = excluded.novacal_user_id,
-      email = excluded.email,
-      full_name = excluded.full_name,
-      api_key = excluded.api_key,
-      updated_at = excluded.updated_at`,
-  )
-    .bind(
-      userId,
-      user.id,
-      user.email ?? null,
-      fullName,
-      apiKey,
-      new Date().toISOString(),
-    )
-    .run();
-
+): OAuthSessionProps {
   return {
-    userId,
-    props: {
-      userId,
-      novacalUserId: user.id,
-      email: user.email ?? null,
-      name: fullName,
-      timezone: user.timezone ?? null,
-    } satisfies OAuthSessionProps,
+    userId: `novacal_${user.id}`,
+    novacalUserId: user.id,
+    email: user.email ?? null,
+    name: getUserName(user),
+    timezone: user.timezone ?? null,
+    apiKey,
   };
-}
-
-export async function getCredential(env: Env, userId: string) {
-  const row = await env.DB.prepare(
-    `SELECT user_id, novacal_user_id, email, full_name, api_key
-     FROM user_credentials
-     WHERE user_id = ?`,
-  )
-    .bind(userId)
-    .first<StoredCredential>();
-
-  return row ?? null;
 }
 
 export function renderAuthorizePage(options: {

@@ -8,12 +8,17 @@ export type JsonValue =
   | JsonValue[]
   | { [key: string]: JsonValue };
 
+/**
+ * Encrypted by OAuthProvider and only recoverable with the user's access token,
+ * so the Novacal API key is never stored in readable form.
+ */
 export type OAuthSessionProps = {
   userId: string;
   novacalUserId: number;
   email: string | null;
   name: string;
   timezone: string | null;
+  apiKey: string;
 };
 
 export type Env = {
@@ -30,12 +35,4 @@ export type NovacalUser = {
   last_name?: string | null;
   name?: string | null;
   timezone?: string | null;
-};
-
-export type StoredCredential = {
-  user_id: string;
-  novacal_user_id: number;
-  email: string | null;
-  full_name: string | null;
-  api_key: string;
 };
