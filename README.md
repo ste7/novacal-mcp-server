@@ -2,7 +2,7 @@
 
 Minimal Cloudflare Worker that exposes a Novacal MCP server over Streamable HTTP with a simple hosted OAuth flow.
 
-Users connect to the MCP server with OAuth, then paste their Novacal API key once on the Worker-hosted `/authorize` page. The Worker stores that key in D1 and uses it for MCP tool calls.
+Users connect to the MCP server with OAuth, then paste their Novacal API key once on the Worker-hosted `/authorize` page. The key is encrypted into the OAuth session props, so it is only recoverable with the user's access token and is never stored in readable form.
 
 ## MVP tools
 
@@ -80,6 +80,10 @@ Apply the D1 schema:
 npx wrangler d1 execute novacal-mcp-server-db --remote --file=./migrations/0001_user_credentials.sql
 ```
 
+The `user_credentials` table is legacy. Credentials now live in the encrypted
+OAuth session, and nothing reads or writes this table — it and the `DB` binding
+are kept only so existing deployments keep validating.
+
 ## Local development
 
 ```bash
@@ -107,7 +111,7 @@ This deploys the `production` Wrangler environment.
 2. Use OAuth / remote auth in the MCP client.
 3. On first connect, the Worker sends you to `/authorize`.
 4. Paste your Novacal API key.
-5. The Worker verifies it with `GET /v1/users/me`, stores it, and completes the OAuth flow.
+5. The Worker verifies it with `GET /v1/users/me`, encrypts it into the OAuth session, and completes the flow.
 
 to inspect locally, run:
 npx @modelcontextprotocol/inspector

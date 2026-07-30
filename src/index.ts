@@ -171,7 +171,6 @@ const defaultHandler = {
               requestedScopes: oauthRequest.scope,
               oauthRequest,
               error: message,
-              apiKey,
             }),
             {
               status: 401,

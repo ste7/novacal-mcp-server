@@ -47,12 +47,13 @@ export function buildSessionProps(
   };
 }
 
+// Never takes the submitted API key back as input: re-rendering it would echo
+// the secret into an HTML response that proxies and browser history can retain.
 export function renderAuthorizePage(options: {
   clientName: string;
   requestedScopes: string[];
   oauthRequest: AuthRequest;
   error?: string;
-  apiKey?: string;
 }) {
   const scopeLabel =
     options.requestedScopes.length > 0
@@ -169,13 +170,12 @@ export function renderAuthorizePage(options: {
             type="password"
             autocomplete="off"
             spellcheck="false"
-            value="${escapeHtml(options.apiKey ?? "")}"
             required
           />
           <button type="submit">Connect</button>
         </form>
         <small>
-          MVP note: this stores your Novacal API key in this Worker's database so MCP tools can call the Novacal API on your behalf.
+          Your Novacal API key is encrypted into your access token so MCP tools can call the Novacal API on your behalf. It is not stored in readable form, and disconnecting the client discards it.
         </small>
       </section>
     </main>
