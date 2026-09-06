@@ -1,16 +1,13 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/graph.svg?title=Novacal+MCP+Server&subtitle=Book%2C+reschedule+and+cancel+meetings+from+your+AI+client&logo=calendar&align=left&mode=dark" />
-    <img alt="Novacal MCP Server" src="https://shieldcn.dev/header/graph.svg?title=Novacal+MCP+Server&subtitle=Book%2C+reschedule+and+cancel+meetings+from+your+AI+client&logo=calendar&align=left&mode=light" />
-  </picture>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/graph.svg?title=Novacal+MCP+Server&subtitle=Book%2C+reschedule+and+cancel+meetings+from+your+AI+client&logo=modelcontextprotocol&align=left&mode=dark" />
+  <img alt="Novacal MCP Server" src="https://shieldcn.dev/header/graph.svg?title=Novacal+MCP+Server&subtitle=Book%2C+reschedule+and+cancel+meetings+from+your+AI+client&logo=modelcontextprotocol&align=left&mode=light" />
+</picture>
 
-<p align="center">
-  <a href="https://github.com/ste7/novacal-mcp-server/actions/workflows/ci.yml"><img alt="CI status" src="https://shieldcn.dev/github/ci/ste7/novacal-mcp-server.svg?variant=secondary" /></a>
-  <a href="https://modelcontextprotocol.io"><img alt="MCP Streamable HTTP" src="https://shieldcn.dev/badge/MCP-Streamable%20HTTP-blue.svg?variant=secondary" /></a>
-  <a href="https://workers.cloudflare.com"><img alt="Runs on Cloudflare Workers" src="https://shieldcn.dev/badge/Runs%20on-Cloudflare%20Workers-orange.svg?variant=secondary&logo=cloudflare" /></a>
-  <a href="https://github.com/ste7/novacal-mcp-server/commits/main"><img alt="Last commit" src="https://shieldcn.dev/github/last-commit/ste7/novacal-mcp-server.svg?variant=secondary" /></a>
-</p>
+[![CI status](https://shieldcn.dev/github/ci/ste7/novacal-mcp-server.svg?variant=secondary&workflow=CI&branch=main)](https://github.com/ste7/novacal-mcp-server/actions/workflows/ci.yml)
+[![Transport: Streamable HTTP](https://shieldcn.dev/badge/transport-Streamable%20HTTP-blue.svg?variant=secondary&logo=modelcontextprotocol)](https://modelcontextprotocol.io)
+[![Tools: 8](https://shieldcn.dev/badge/tools-8-blue.svg?variant=secondary)](#tools)
+[![Deploys to Cloudflare Workers](https://shieldcn.dev/badge/deploys%20to-Cloudflare%20Workers-orange.svg?variant=secondary&logo=cloudflare)](https://workers.cloudflare.com)
+[![Last commit](https://shieldcn.dev/github/last-commit/ste7/novacal-mcp-server.svg?variant=secondary)](https://github.com/ste7/novacal-mcp-server/commits/main)
 
 A remote [MCP](https://modelcontextprotocol.io) server for [Novacal](https://novacal.io). It gives your AI client eight tools to read your event types, check availability, and book, reschedule, or cancel meetings.
 
@@ -51,16 +48,16 @@ On first connect your client opens the sign-in page. Paste your Novacal API key 
 
 ## Tools
 
-| Tool                        | What it does                                 | Arguments                                                                                                  |
-| --------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `novacal_get_event_types`   | List event types on the account              | `scope` (`personal` or `team`, optional)                                                                   |
-| `novacal_get_event_type`    | Fetch one event type                         | `id`                                                                                                       |
-| `novacal_create_event_type` | Create an event type                         | `name`, `slug`, `type`, `duration`, `hidden_from_profile`, `color` + 10 optional fields                    |
-| `novacal_get_availability`  | Free slots for an event type in a date range | `event_type_id`, `start`, `end`, `timezone` (optional)                                                     |
-| `novacal_get_events`        | List events on the account                   | none                                                                                                       |
-| `novacal_create_event`      | Book an event                                | `event_type_id`, `start`, `end`, `timezone`, `time_format`, `location` and `form_field_answers` (optional) |
-| `novacal_cancel_event`      | Cancel a future event                        | `id`, `cancellation_reason` (optional)                                                                     |
-| `novacal_reschedule_event`  | Move a future event                          | `id`, `start`, `end`, `timezone`, `time_format`, `user_role` and `form_field_answers` (optional)           |
+| Tool | What it does | Arguments |
+| --- | --- | --- |
+| `novacal_get_event_types` | List event types on the account | `scope` (`personal` or `team`, optional) |
+| `novacal_get_event_type` | Fetch one event type | `id` |
+| `novacal_create_event_type` | Create an event type | `name`, `slug`, `type`, `duration`, `hidden_from_profile`, `color` + 10 optional fields |
+| `novacal_get_availability` | Free slots for an event type in a date range | `event_type_id`, `start`, `end`, `timezone` (optional) |
+| `novacal_get_events` | List events on the account | none |
+| `novacal_create_event` | Book an event | `event_type_id`, `start`, `end`, `timezone`, `time_format`, `location` and `form_field_answers` (optional) |
+| `novacal_cancel_event` | Cancel a future event | `id`, `cancellation_reason` (optional) |
+| `novacal_reschedule_event` | Move a future event | `id`, `start`, `end`, `timezone`, `time_format`, `user_role` and `form_field_answers` (optional) |
 
 Read tools are marked read-only and idempotent. `novacal_cancel_event` is marked destructive, so clients that ask before destructive calls will ask.
 
@@ -125,11 +122,11 @@ npm install
 npm run dev
 ```
 
-| Endpoint     | URL                               |
-| ------------ | --------------------------------- |
-| MCP          | `http://127.0.0.1:8787/mcp`       |
+| Endpoint | URL |
+| --- | --- |
+| MCP | `http://127.0.0.1:8787/mcp` |
 | Sign-in page | `http://127.0.0.1:8787/authorize` |
-| Health check | `http://127.0.0.1:8787/health`    |
+| Health check | `http://127.0.0.1:8787/health` |
 
 `npm run dev` uses the `dev` Wrangler environment. It simulates KV and D1 locally and points at a Novacal API on `http://localhost:8010`, so it never touches production resources.
 
@@ -148,7 +145,7 @@ npm run format   # biome check --write
 npm test         # vitest run
 ```
 
-CI runs `check`, `lint`, and `test` on every push and pull request.
+CI runs `check`, `lint`, and `test` on Node 20 for every push and pull request.
 
 ---
 
@@ -177,11 +174,11 @@ npm run deploy
 
 ### Configuration
 
-| Name                   | Type         | Value                                                                  |
-| ---------------------- | ------------ | ---------------------------------------------------------------------- |
-| `NOVACAL_API_BASE_URL` | var          | `https://api.novacal.io` in production, `http://localhost:8010` in dev |
-| `OAUTH_KV`             | KV namespace | OAuth client, grant, and token storage                                 |
-| `DB`                   | D1 database  | legacy, unused                                                         |
+| Name | Type | Value |
+| --- | --- | --- |
+| `NOVACAL_API_BASE_URL` | var | `https://api.novacal.io` in production, `http://localhost:8010` in dev |
+| `OAUTH_KV` | KV namespace | OAuth client, grant, and token storage |
+| `DB` | D1 database | legacy, unused |
 
 ---
 
@@ -212,14 +209,14 @@ Calls to the Novacal API time out after 30 seconds.
 
 ### Public routes
 
-| Route                                       | Purpose                                       |
-| ------------------------------------------- | --------------------------------------------- |
-| `GET /`                                     | server name and status                        |
-| `GET /health`                               | health check                                  |
+| Route | Purpose |
+| --- | --- |
+| `GET /` | server name and status |
+| `GET /health` | health check |
 | `GET /.well-known/oauth-protected-resource` | RFC 9728 metadata, with `/mcp` suffix variant |
-| `GET POST /authorize`                       | sign-in page and form post                    |
-| `POST /token`, `POST /register`             | handled by OAuthProvider                      |
-| `POST /mcp`                                 | the MCP endpoint, requires a bearer token     |
+| `GET POST /authorize` | sign-in page and form post |
+| `POST /token`, `POST /register` | handled by OAuthProvider |
+| `POST /mcp` | the MCP endpoint, requires a bearer token |
 
 ---
 
