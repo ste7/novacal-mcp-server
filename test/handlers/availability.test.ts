@@ -16,8 +16,7 @@ describe("getAvailability", () => {
 
     const [rawUrl] = fetchCall(fn);
     const url = new URL(rawUrl);
-    expect(url.pathname).toBe("/v1/availability");
-    expect(url.searchParams.get("event_type_id")).toBe("1");
+    expect(url.pathname).toBe("/v1/event-types/1/availability");
     expect(url.searchParams.get("start")).toBe("2026-05-29");
     expect(url.searchParams.get("end")).toBe("2026-05-30");
     expect(url.searchParams.get("timezone")).toBe("UTC");

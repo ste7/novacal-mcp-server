@@ -16,7 +16,6 @@ export async function getAvailability(
   args: GetAvailabilityArgs,
 ): Promise<JsonValue> {
   const query = new URLSearchParams({
-    event_type_id: String(args.event_type_id),
     start: args.start,
     end: args.end,
     timezone: args.timezone ?? "UTC",
@@ -25,7 +24,7 @@ export async function getAvailability(
   const result = await request(
     env,
     apiKey,
-    `/v1/availability?${query.toString()}`,
+    `/v1/event-types/${encodeURIComponent(args.event_type_id)}/availability?${query.toString()}`,
   );
   return result.data;
 }
