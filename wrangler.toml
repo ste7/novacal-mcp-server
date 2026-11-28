@@ -2,6 +2,9 @@ name = "novacal-mcp-server"
 main = "src/index.ts"
 compatibility_date = "2026-05-26"
 
+[assets]
+directory = "./public"
+
 # Production — uses real Cloudflare KV + D1
 # Run with: wrangler deploy --env production
 [env.production]

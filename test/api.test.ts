@@ -20,6 +20,7 @@ describe("request", () => {
     expect(headers.Authorization).toBe("Bearer key-123");
     expect(headers.Accept).toBe("application/json");
     expect(headers["Content-Type"]).toBe("application/json");
+    expect(headers["X-Novacal-Client"]).toBe("mcp");
   });
 
   it("passes an AbortSignal so the request can time out", async () => {

@@ -39,6 +39,7 @@ export async function request(
         Authorization: `Bearer ${apiKey}`,
         Accept: "application/json",
         "Content-Type": "application/json",
+        "X-Novacal-Client": "mcp",
         ...(init?.headers ?? {}),
       },
     });
