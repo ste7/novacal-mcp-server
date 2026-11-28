@@ -18,6 +18,30 @@ describe("getEvents", () => {
     expect(fetchCall(fn)[0]).toBe("https://api.test/v1/events");
     expect(out).toEqual({ data: [{ id: 1 }] });
   });
+
+  it("sends filters as query params with the dates converted to UTC", async () => {
+    const fn = mockFetch({ data: [] });
+
+    await getEvents(testEnv, "k", {
+      start: "2026-11-29T00:00:00+01:00",
+      end: "2026-11-30T00:00:00+01:00",
+      status: "active",
+      order_direction: "desc",
+      page: 2,
+      per_page: 50,
+    });
+
+    const url = new URL(fetchCall(fn)[0]);
+    expect(url.pathname).toBe("/v1/events");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      start: "2026-11-28 23:00:00",
+      end: "2026-11-29 23:00:00",
+      status: "active",
+      order_direction: "desc",
+      page: "2",
+      per_page: "50",
+    });
+  });
 });
 
 describe("createEvent", () => {

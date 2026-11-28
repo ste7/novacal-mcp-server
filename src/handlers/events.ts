@@ -3,11 +3,50 @@ import type { Env, JsonValue } from "../types";
 
 type ApiEnv = Pick<Env, "NOVACAL_API_BASE_URL">;
 
+export type GetEventsArgs = {
+  start?: string;
+  end?: string;
+  status?: "active" | "canceled";
+  order_direction?: "asc" | "desc";
+  page?: number;
+  per_page?: number;
+};
+
+/** The API compares these values to UTC database columns, so send plain UTC. */
+function toUtcDateTime(value: string): string {
+  return new Date(value).toISOString().slice(0, 19).replace("T", " ");
+}
+
 export async function getEvents(
   env: ApiEnv,
   apiKey: string,
+  args: GetEventsArgs = {},
 ): Promise<JsonValue> {
-  const result = await request(env, apiKey, "/v1/events");
+  const query = new URLSearchParams();
+  if (args.start) {
+    query.set("start", toUtcDateTime(args.start));
+  }
+  if (args.end) {
+    query.set("end", toUtcDateTime(args.end));
+  }
+  if (args.status) {
+    query.set("status", args.status);
+  }
+  if (args.order_direction) {
+    query.set("order_direction", args.order_direction);
+  }
+  if (args.page) {
+    query.set("page", String(args.page));
+  }
+  if (args.per_page) {
+    query.set("per_page", String(args.per_page));
+  }
+
+  const result = await request(
+    env,
+    apiKey,
+    `/v1/events${query.size ? `?${query.toString()}` : ""}`,
+  );
   return result.data;
 }
 

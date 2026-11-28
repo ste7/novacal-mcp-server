@@ -168,15 +168,45 @@ export function buildMcpServer(
     {
       title: "Get Events",
       description:
-        "Get events available to the authenticated Novacal account. Takes no arguments.",
+        "Get the authenticated account's booked events (meetings), sorted by start time. Results are paginated. Without start, the list begins with the oldest past events, so always pass start (and usually end) when the user asks about a period such as today, tomorrow, or next week. Example for one day in the account timezone: start=2026-05-29T00:00:00+02:00, end=2026-05-30T00:00:00+02:00. Required: none. Optional: start (ISO 8601 datetime; returns events that end at or after it), end (ISO 8601 datetime; returns events that end at or before it), status ('active' or 'canceled'), order_direction ('asc' or 'desc', default 'asc'), page (positive integer), per_page (1-100).",
+      inputSchema: z.object({
+        start: z
+          .string()
+          .datetime({ offset: true })
+          .optional()
+          .describe(
+            "ISO 8601 datetime with offset. Returns events that end at or after this time. Use the start of the period, or now for upcoming events.",
+          ),
+        end: z
+          .string()
+          .datetime({ offset: true })
+          .optional()
+          .describe(
+            "ISO 8601 datetime with offset. Returns events that end at or before this time. Use the end of the period.",
+          ),
+        status: z
+          .enum(["active", "canceled"])
+          .optional()
+          .describe(
+            "Use active to skip canceled events, canceled to list only canceled events. Omit for both.",
+          ),
+        order_direction: z
+          .enum(["asc", "desc"])
+          .optional()
+          .describe(
+            "Sort by start time. asc (default) = earliest first, desc = latest first.",
+          ),
+        page: z.number().int().min(1).optional(),
+        per_page: z.number().int().min(1).max(100).optional(),
+      }),
       annotations: {
         readOnlyHint: true,
         idempotentHint: true,
       },
     },
-    async () => {
+    async (args) => {
       try {
-        return okResult(await getEvents(env, apiKey));
+        return okResult(await getEvents(env, apiKey, args));
       } catch (error) {
         return failedResult(error);
       }
