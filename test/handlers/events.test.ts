@@ -7,16 +7,18 @@ import {
 } from "../../src/handlers/events";
 import { fetchCall, mockFetch, testEnv } from "../helpers";
 
+const bookingId = "bcd15a20-d2d1-42ff-9419-55d5872d71c8";
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("getEvents", () => {
   it("GETs /v1/events and returns the body", async () => {
-    const fn = mockFetch({ data: [{ id: 1 }] });
+    const fn = mockFetch({ data: [{ id: bookingId }] });
 
     const out = await getEvents(testEnv, "k");
 
     expect(fetchCall(fn)[0]).toBe("https://api.test/v1/events");
-    expect(out).toEqual({ data: [{ id: 1 }] });
+    expect(out).toEqual({ data: [{ id: bookingId }] });
   });
 
   it("sends filters as query params with the dates converted to UTC", async () => {
@@ -46,7 +48,7 @@ describe("getEvents", () => {
 
 describe("createEvent", () => {
   it("POSTs the booking body as JSON", async () => {
-    const fn = mockFetch({ id: 1 });
+    const fn = mockFetch({ id: bookingId });
     const input = {
       event_type_id: 1,
       start: "2026-05-29T09:00:00Z",
@@ -68,10 +70,10 @@ describe("cancelEvent", () => {
   it("PUTs an empty body when no reason is given", async () => {
     const fn = mockFetch({ ok: true });
 
-    await cancelEvent(testEnv, "k", { id: 7 });
+    await cancelEvent(testEnv, "k", { id: bookingId });
 
     const [url, init] = fetchCall(fn);
-    expect(url).toBe("https://api.test/v1/events/7/cancel");
+    expect(url).toBe(`https://api.test/v1/events/${bookingId}/cancel`);
     expect(init.method).toBe("PUT");
     expect(JSON.parse(init.body as string)).toEqual({});
   });
@@ -79,7 +81,10 @@ describe("cancelEvent", () => {
   it("includes cancellation_reason when provided", async () => {
     const fn = mockFetch({ ok: true });
 
-    await cancelEvent(testEnv, "k", { id: 7, cancellation_reason: "sick" });
+    await cancelEvent(testEnv, "k", {
+      id: bookingId,
+      cancellation_reason: "sick",
+    });
 
     const [, init] = fetchCall(fn);
     expect(JSON.parse(init.body as string)).toEqual({
@@ -93,7 +98,7 @@ describe("rescheduleEvent", () => {
     const fn = mockFetch({ ok: true });
 
     await rescheduleEvent(testEnv, "k", {
-      id: 3,
+      id: bookingId,
       start: "2026-05-29T09:00:00Z",
       end: "2026-05-29T09:30:00Z",
       timezone: "Europe/Belgrade",
@@ -101,7 +106,7 @@ describe("rescheduleEvent", () => {
     });
 
     const [url, init] = fetchCall(fn);
-    expect(url).toBe("https://api.test/v1/events/3");
+    expect(url).toBe(`https://api.test/v1/events/${bookingId}`);
     expect(init.method).toBe("PUT");
     const body = JSON.parse(init.body as string);
     expect(body.id).toBeUndefined();

@@ -17,6 +17,13 @@ import { getSlots } from "./handlers/slots";
 import { failedResult, okResult } from "./responses";
 import type { Env, OAuthSessionProps } from "./types";
 
+const bookingId = z
+  .string()
+  .uuid()
+  .describe(
+    "Booking UUID returned as id by novacal_create_event or novacal_get_events.",
+  );
+
 export function buildMcpServer(
   env: Env,
   apiKey: string,
@@ -300,13 +307,9 @@ export function buildMcpServer(
     {
       title: "Cancel Event",
       description:
-        "Cancel a future Novacal event by ID. The event must belong to the authenticated Novacal account and must not have already started or passed. Required: id (positive integer event ID). Optional: cancellation_reason (up to 255 chars).",
+        "Cancel a future Novacal event by ID. The event must belong to the authenticated Novacal account and must not have already started or passed. Required: id (booking UUID). Optional: cancellation_reason (up to 255 chars).",
       inputSchema: z.object({
-        id: z
-          .number()
-          .int()
-          .positive()
-          .describe("Numeric ID of the event to cancel."),
+        id: bookingId,
         cancellation_reason: z
           .string()
           .max(255)
@@ -333,13 +336,9 @@ export function buildMcpServer(
     {
       title: "Reschedule Event",
       description:
-        "Reschedule a future Novacal event by ID. The event must belong to the authenticated Novacal account, must not be canceled, and the new time must satisfy availability and scheduling notice rules. Take start and end from a slot returned by novacal_get_slots. Required: id (positive integer event ID), start (ISO 8601 datetime), end (ISO 8601 datetime, after start), timezone (IANA name), time_format (12 or 24). Optional: user_role ('host' or 'booker'; defaults to booker), form_field_answers (object).",
+        "Reschedule a future Novacal event by ID. The event must belong to the authenticated Novacal account, must not be canceled, and the new time must satisfy availability and scheduling notice rules. Take start and end from a slot returned by novacal_get_slots. Required: id (booking UUID), start (ISO 8601 datetime), end (ISO 8601 datetime, after start), timezone (IANA name), time_format (12 or 24). Optional: user_role ('host' or 'booker'; defaults to booker), form_field_answers (object).",
       inputSchema: z.object({
-        id: z
-          .number()
-          .int()
-          .positive()
-          .describe("Numeric ID of the event to reschedule."),
+        id: bookingId,
         start: z
           .string()
           .datetime()

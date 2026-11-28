@@ -73,7 +73,7 @@ export async function createEvent(
 }
 
 export type CancelEventArgs = {
-  id: number;
+  id: string;
   cancellation_reason?: string;
 };
 
@@ -100,7 +100,7 @@ export async function cancelEvent(
 }
 
 export type RescheduleEventArgs = {
-  id: number;
+  id: string;
   start: string;
   end: string;
   timezone: string;
