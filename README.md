@@ -9,7 +9,7 @@
 [![Deploys to Cloudflare Workers](https://shieldcn.dev/badge/deploys%20to-Cloudflare%20Workers-orange.svg?variant=secondary&logo=cloudflare)](https://workers.cloudflare.com)
 [![Last commit](https://shieldcn.dev/github/last-commit/ste7/novacal-mcp-server.svg?variant=secondary)](https://github.com/ste7/novacal-mcp-server/commits/main)
 
-A remote [MCP](https://modelcontextprotocol.io) server for [Novacal](https://novacal.io). It gives your AI client eight tools to read your event types, check availability, and book, reschedule, or cancel meetings.
+A remote [MCP](https://modelcontextprotocol.io) server for [Novacal](https://novacal.io). It gives your AI client nine tools to read your event types, check availability, and book, reschedule, or cancel meetings.
 
 It runs as a single Cloudflare Worker and speaks Streamable HTTP. You connect once with OAuth, paste your Novacal API key, and your client keeps working from there.
 
@@ -53,7 +53,8 @@ On first connect your client opens the sign-in page. Paste your Novacal API key 
 | `novacal_get_event_types` | List event types on the account | `scope` (`personal` or `team`, optional) |
 | `novacal_get_event_type` | Fetch one event type | `id` |
 | `novacal_create_event_type` | Create an event type | `name`, `slug`, `type`, `duration`, `hidden_from_profile`, `color` + 10 optional fields |
-| `novacal_get_availability` | Free slots for an event type in a date range | `event_type_id`, `start`, `end`, `timezone` (optional) |
+| `novacal_get_availability` | Free time ranges for an event type in a date range, for "when am I free" questions | `event_type_id`, `start`, `end`, `timezone` (optional) |
+| `novacal_get_slots` | Bookable slots for an event type in a date range, the same as the booking page | `event_type_id`, `start`, `end`, `timezone` and `duration` (optional) |
 | `novacal_get_events` | List events on the account | none |
 | `novacal_create_event` | Book an event | `event_type_id`, `start`, `end`, `timezone`, `time_format`, `location` and `form_field_answers` (optional) |
 | `novacal_cancel_event` | Cancel a future event | `id`, `cancellation_reason` (optional) |
@@ -91,6 +92,21 @@ For a single day, pass the next day as `end`:
 ```
 
 That returns availability for May 29, 2026. Passing the same date for `start` and `end` is an empty range and returns nothing.
+
+### Slots vs availability
+
+`novacal_get_availability` returns free time ranges. They do not follow the slot interval, so a range can start at an odd time such as 03:50. `novacal_get_slots` returns the exact slots the public booking page shows. The server tells the model to offer and book only slots, and to use availability only for "when am I free" questions.
+
+For slots, both dates are **inclusive** and the range can be at most 31 days. For a single day, pass the same date twice:
+
+```json
+{
+  "event_type_id": 123,
+  "start": "2026-05-29",
+  "end": "2026-05-29",
+  "timezone": "Europe/Amsterdam"
+}
+```
 
 ### Timezones
 
@@ -195,7 +211,8 @@ src/
 └── handlers/
     ├── event-types.ts  list, get, create
     ├── events.ts       list, create, cancel, reschedule
-    └── availability.ts availability lookup
+    ├── availability.ts availability lookup
+    └── slots.ts        bookable slots lookup
 ```
 
 Handlers are plain async functions with no MCP imports, so they are easy to test on their own. Every tool wraps its handler in a `try/catch` and returns an `isError` result instead of throwing. Failures reach the model as a short hint, not a raw JSON dump:

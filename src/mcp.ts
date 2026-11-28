@@ -13,6 +13,7 @@ import {
   getEvents,
   rescheduleEvent,
 } from "./handlers/events";
+import { getSlots } from "./handlers/slots";
 import { failedResult, okResult } from "./responses";
 import type { Env, OAuthSessionProps } from "./types";
 
@@ -29,7 +30,7 @@ export function buildMcpServer(
       version,
     },
     {
-      instructions: `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC. When selecting an event type for a booking, call novacal_get_event_types with scope="personal" unless the user explicitly asks for a team, shared, collective, or round-robin event type.`,
+      instructions: `Use these tools to inspect event types, availability, and events in Novacal. The authenticated Novacal account is ${session.name}${session.email ? ` (${session.email})` : ""}. The authenticated Novacal account timezone is ${timezone}. Unless the user explicitly asks for a different timezone, interpret relative dates and times in ${timezone}, pass ${timezone} as the timezone argument when a tool accepts timezone, and present availability and booking times in ${timezone}. Do not present UTC times unless the user asks for UTC. When selecting an event type for a booking, call novacal_get_event_types with scope="personal" unless the user explicitly asks for a team, shared, collective, or round-robin event type. For times to offer, book, or reschedule (for example "available times", "first free slot", "book me on Friday"), always call novacal_get_slots and use its exact start and end times. Use novacal_get_availability only for questions about free time, such as "when am I free", and never build bookable times from its ranges.`,
     },
   );
 
@@ -128,7 +129,7 @@ export function buildMcpServer(
     {
       title: "Get Availability",
       description:
-        "Get availability ranges for an event type between two dates. The date range is start-inclusive and end-exclusive. For one calendar day, set end to the next day, e.g. start=2026-05-29 and end=2026-05-30. Using the same date for start and end is an empty range. Returned availability is converted to the requested IANA timezone, or UTC when timezone is omitted. Required: event_type_id (positive integer), start (date, YYYY-MM-DD), end (date, YYYY-MM-DD). Optional: timezone (IANA name, e.g. Europe/Amsterdam; defaults to UTC).",
+        "Get free time ranges for an event type between two dates, for questions such as 'when am I free'. These ranges are not bookable times: never offer or book times computed from them. For times to offer or book, use novacal_get_slots. The date range is start-inclusive and end-exclusive. For one calendar day, set end to the next day, e.g. start=2026-05-29 and end=2026-05-30. Using the same date for start and end is an empty range. Returned availability is converted to the requested IANA timezone, or UTC when timezone is omitted. Required: event_type_id (positive integer), start (date, YYYY-MM-DD), end (date, YYYY-MM-DD). Optional: timezone (IANA name, e.g. Europe/Amsterdam; defaults to UTC).",
       inputSchema: z.object({
         event_type_id: z.number().int().positive(),
         start: z
@@ -157,6 +158,55 @@ export function buildMcpServer(
     async (args) => {
       try {
         return okResult(await getAvailability(env, apiKey, args));
+      } catch (error) {
+        return failedResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "novacal_get_slots",
+    {
+      title: "Get Slots",
+      description:
+        "Get the bookable time slots for an event type between two dates. These are the same slots that the public booking page shows. Use this tool for questions such as 'available times' or 'first free slot', and before novacal_create_event or novacal_reschedule_event. Offer and book only these exact start and end times; do not compute your own. Slots are grouped by date and converted to the requested IANA timezone, or UTC when timezone is omitted. Both dates are inclusive: for one day, use the same date for start and end. The range can be at most 31 days. Required: event_type_id (positive integer), start (date, YYYY-MM-DD), end (date, YYYY-MM-DD). Optional: timezone (IANA name, e.g. Europe/Amsterdam; defaults to UTC), duration (minutes, only for event types that offer several durations).",
+      inputSchema: z.object({
+        event_type_id: z.number().int().positive(),
+        start: z
+          .string()
+          .date()
+          .describe("Inclusive start date in YYYY-MM-DD format."),
+        end: z
+          .string()
+          .date()
+          .describe(
+            "Inclusive end date in YYYY-MM-DD format. For one day, use the same date as start.",
+          ),
+        timezone: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            "Optional IANA timezone for the dates and the returned slots, e.g. Europe/Amsterdam. Defaults to UTC.",
+          ),
+        duration: z
+          .number()
+          .int()
+          .min(1)
+          .max(1440)
+          .optional()
+          .describe(
+            "Optional slot length in minutes, for event types that offer a choice of durations.",
+          ),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        idempotentHint: true,
+      },
+    },
+    async (args) => {
+      try {
+        return okResult(await getSlots(env, apiKey, args));
       } catch (error) {
         return failedResult(error);
       }
@@ -218,7 +268,7 @@ export function buildMcpServer(
     {
       title: "Create Event",
       description:
-        "Book a new event using the Novacal public API. Required: event_type_id (positive integer), start (ISO 8601 datetime), end (ISO 8601 datetime), timezone (IANA name), time_format (12 or 24). Optional: location (object with id, a positive integer), form_field_answers (object mapping field IDs to answers).",
+        "Book a new event using the Novacal public API. Take start and end from a slot returned by novacal_get_slots. Required: event_type_id (positive integer), start (ISO 8601 datetime), end (ISO 8601 datetime), timezone (IANA name), time_format (12 or 24). Optional: location (object with id, a positive integer), form_field_answers (object mapping field IDs to answers).",
       inputSchema: z.object({
         event_type_id: z.number().int().positive(),
         start: z.string().datetime(),
@@ -283,7 +333,7 @@ export function buildMcpServer(
     {
       title: "Reschedule Event",
       description:
-        "Reschedule a future Novacal event by ID. The event must belong to the authenticated Novacal account, must not be canceled, and the new time must satisfy availability and scheduling notice rules. Required: id (positive integer event ID), start (ISO 8601 datetime), end (ISO 8601 datetime, after start), timezone (IANA name), time_format (12 or 24). Optional: user_role ('host' or 'booker'; defaults to booker), form_field_answers (object).",
+        "Reschedule a future Novacal event by ID. The event must belong to the authenticated Novacal account, must not be canceled, and the new time must satisfy availability and scheduling notice rules. Take start and end from a slot returned by novacal_get_slots. Required: id (positive integer event ID), start (ISO 8601 datetime), end (ISO 8601 datetime, after start), timezone (IANA name), time_format (12 or 24). Optional: user_role ('host' or 'booker'; defaults to booker), form_field_answers (object).",
       inputSchema: z.object({
         id: z
           .number()
