@@ -94,27 +94,62 @@ describe("cancelEvent", () => {
 });
 
 describe("rescheduleEvent", () => {
-  it("PUTs to the event path with id stripped from the body", async () => {
-    const fn = mockFetch({ ok: true });
+  const eventUrl = `https://api.test/v1/events/${bookingId}`;
+  const move = {
+    start: "2026-11-30T03:30:00Z",
+    end: "2026-11-30T04:00:00Z",
+    timezone: "Europe/Belgrade",
+    time_format: 24 as const,
+  };
+  const saved = {
+    name: "Review Guest",
+    email: "review@example.com",
+    topics: ["Design", "Planning"],
+  };
 
-    await rescheduleEvent(testEnv, "k", {
+  it.each([
+    { label: "time-only move", saved, changes: {}, expected: saved },
+    {
+      label: "explicit answer change",
+      saved,
+      changes: { form_field_answers: { topics: [] } },
+      expected: { ...saved, topics: [] },
+    },
+    { label: "empty saved answers", saved: [], changes: {}, expected: {} },
+  ])("sends the correct booking answers for a $label", async (scenario) => {
+    const updated = { data: { id: bookingId, start: move.start } };
+    const fn = mockFetch(updated);
+    fn.mockResolvedValueOnce(
+      Response.json({
+        data: { id: bookingId, form_field_answers: scenario.saved },
+      }),
+    );
+
+    const result = await rescheduleEvent(testEnv, "k", {
       id: bookingId,
-      start: "2026-05-29T09:00:00Z",
-      end: "2026-05-29T09:30:00Z",
-      timezone: "Europe/Belgrade",
-      time_format: 12,
+      ...move,
+      ...scenario.changes,
     });
 
-    const [url, init] = fetchCall(fn);
-    expect(url).toBe(`https://api.test/v1/events/${bookingId}`);
-    expect(init.method).toBe("PUT");
-    const body = JSON.parse(init.body as string);
-    expect(body.id).toBeUndefined();
-    expect(body).toEqual({
-      start: "2026-05-29T09:00:00Z",
-      end: "2026-05-29T09:30:00Z",
-      timezone: "Europe/Belgrade",
-      time_format: 12,
+    expect(fn).toHaveBeenCalledTimes(2);
+    const [[readUrl, read], [writeUrl, write]] = fn.mock.calls;
+    expect(readUrl).toBe(eventUrl);
+    expect(read.method ?? "GET").toBe("GET");
+    expect(writeUrl).toBe(eventUrl);
+    expect(write.method).toBe("PUT");
+    expect(JSON.parse(write.body)).toEqual({
+      ...move,
+      form_field_answers: scenario.expected,
     });
+    expect(result).toEqual(updated);
+  });
+
+  it("stops before updating when the booking lookup fails", async () => {
+    const fn = mockFetch({ error: "Resource not found" }, 404);
+    await expect(
+      rescheduleEvent(testEnv, "k", { id: bookingId, ...move }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fetchCall(fn)[1].method ?? "GET").toBe("GET");
   });
 });

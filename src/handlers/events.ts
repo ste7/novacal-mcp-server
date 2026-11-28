@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { request } from "../api";
 import type { Env, JsonValue } from "../types";
 
@@ -109,6 +110,13 @@ export type RescheduleEventArgs = {
   form_field_answers?: Record<string, unknown>;
 };
 
+const bookingResponse = z.object({
+  data: z.object({
+    // PHP serializes an empty answer map as [].
+    form_field_answers: z.union([z.record(z.unknown()), z.tuple([])]),
+  }),
+});
+
 export async function rescheduleEvent(
   env: ApiEnv,
   apiKey: string,
@@ -116,14 +124,18 @@ export async function rescheduleEvent(
 ): Promise<JsonValue> {
   const { id, ...input } = args;
 
-  const result = await request(
-    env,
-    apiKey,
-    `/v1/events/${encodeURIComponent(id)}`,
-    {
-      method: "PUT",
-      body: JSON.stringify(input),
-    },
-  );
+  const path = `/v1/events/${encodeURIComponent(id)}`;
+  const existing = await request(env, apiKey, path);
+  const booking = bookingResponse.parse(existing.data).data;
+  const result = await request(env, apiKey, path, {
+    method: "PUT",
+    body: JSON.stringify({
+      ...input,
+      form_field_answers: {
+        ...booking.form_field_answers,
+        ...input.form_field_answers,
+      },
+    }),
+  });
   return result.data;
 }

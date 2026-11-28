@@ -368,7 +368,7 @@ export function buildMcpServer(
           .record(z.unknown())
           .optional()
           .describe(
-            "Optional updated answers for event form fields shown during reschedule.",
+            "Saved booking answers are reused. Supply only answers the user wants to change.",
           ),
       }),
       annotations: {
